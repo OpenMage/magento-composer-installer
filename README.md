@@ -1,17 +1,6 @@
 
-[![Windows Build status](https://ci.appveyor.com/api/projects/status/1bm54s9jv3603xl5?svg=true)](https://ci.appveyor.com/project/Flyingmana/magento-composer-installer-396)
-[![Scrutinizer Code Quality](https://scrutinizer-ci.com/g/Cotya/magento-composer-installer/badges/quality-score.png)](https://scrutinizer-ci.com/g/Cotya/magento-composer-installer/)
-[![Code Coverage](https://scrutinizer-ci.com/g/Cotya/magento-composer-installer/badges/coverage.png)](https://scrutinizer-ci.com/g/Cotya/magento-composer-installer/)
-
-
-> [!WARNING] 
-> Support for This Repository is for now provided only for paying supporters.
-> This can be either via [Patreon](https://www.patreon.com/Flyingmana), Github Sponsors, or by requesting a german based invoice from me.
-
-> [!TIP] 
-> Anyone forking this repository to continue this project has my full approval.
-
-
+[![Scrutinizer Code Quality](https://scrutinizer-ci.com/g/Cotya/magento-composer-installer/badges/quality-score.png)](https://scrutinizer-ci.com/g/OpenMage/magento-composer-installer/)
+[![Code Coverage](https://scrutinizer-ci.com/g/OpenMage/magento-composer-installer/badges/coverage.png)](https://scrutinizer-ci.com/g/OpenMage/magento-composer-installer/)
 
 # Magento Composer Installer 
 
