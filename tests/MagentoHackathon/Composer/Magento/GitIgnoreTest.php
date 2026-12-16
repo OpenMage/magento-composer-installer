@@ -3,17 +3,18 @@
 namespace MagentoHackathon\Composer\Magento;
 
 use org\bovigo\vfs\vfsStream;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Class GitIgnoreTest
  * @package MagentoHackathon\Composer\Magento
  * @author  Aydin Hassan <aydin@hotmail.co.uk>
  */
-class GitIgnoreTest extends \PHPUnit_Framework_TestCase
+class GitIgnoreTest extends TestCase
 {
     protected $gitIgnoreFile;
 
-    public function setUp()
+    public function setUp(): void
     {
         vfsStream::setup('root');
         $this->gitIgnoreFile = vfsStream::url('root/.gitignore');

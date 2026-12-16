@@ -9,8 +9,9 @@
 namespace MagentoHackathon\Composer\Magento\Regression;
 
 use Cotya\ComposerTestFramework;
+use MagentoHackathon\Composer\Magento\FullStack\FullStackTestCase;
 
-class Issue098Test extends ComposerTestFramework\PHPUnit\FullStackTestCase
+class Issue098Test extends FullStackTestCase
 {
 
 
@@ -41,6 +42,11 @@ class Issue098Test extends ComposerTestFramework\PHPUnit\FullStackTestCase
             'require' => [
                 'magento-hackathon/magento-composer-installer-test-sort1' => '1.0.0',
             ],
+            'config' => [
+                'allow-plugins' => [
+                    'magento-hackathon/magento-composer-installer' => true
+                ]
+            ],
             'extra' => [
                 'magento-deploysttrategy' => 'copy',
                 'magento-force' => 'override',
@@ -52,7 +58,7 @@ class Issue098Test extends ComposerTestFramework\PHPUnit\FullStackTestCase
 
         $composer->install($projectDirectory, $composerJson);
 
-        $this->assertFileNotExists(
+        $this->assertFileDoesNotExist(
             $projectDirectory->getPathname().'/magento/app/design/frontend/test/default/installSort/test1.phtml'
         );
 
@@ -68,6 +74,11 @@ class Issue098Test extends ComposerTestFramework\PHPUnit\FullStackTestCase
             'require' => [
                 'magento-hackathon/magento-composer-installer-test-sort1' => '1.0.0',
                 'magento-hackathon/magento-composer-installer' => '*'
+            ],
+            'config' => [
+                'allow-plugins' => [
+                    'magento-hackathon/magento-composer-installer' => true
+                ]
             ],
             'extra' => [
                 'magento-deploysttrategy' => 'copy',

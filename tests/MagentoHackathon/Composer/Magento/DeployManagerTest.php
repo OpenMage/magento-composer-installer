@@ -4,13 +4,14 @@ namespace MagentoHackathon\Composer\Magento;
 
 use MagentoHackathon\Composer\Magento\Deploy\Manager\Entry;
 use MagentoHackathon\Composer\Magento\Deploystrategy\None;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Class DeployManagerTest
  * @package MagentoHackathon\Composer\Magento
  * @author  Aydin Hassan <aydin@hotmail.co.uk>
  */
-class DeployManagerTest extends \PHPUnit_Framework_TestCase
+class DeployManagerTest extends TestCase
 {
     /**
      * @var DeployManager
@@ -22,9 +23,9 @@ class DeployManagerTest extends \PHPUnit_Framework_TestCase
      */
     protected $eventManager;
 
-    public function setUp()
+    public function setUp(): void
     {
-        $this->eventManager = $this->getMock('MagentoHackathon\Composer\Magento\Event\EventManager');
+        $this->eventManager = $this->createMock('MagentoHackathon\Composer\Magento\Event\EventManager');
         $this->deployManager = new DeployManager($this->eventManager);
     }
 

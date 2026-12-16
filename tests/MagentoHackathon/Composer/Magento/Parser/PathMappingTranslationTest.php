@@ -2,14 +2,14 @@
 
 namespace MagentoHackathon\Composer\Magento\Parser;
 
-use Composer\Test\TestCase;
 use Composer\Config;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Test that path mapping translations work correctly, including different
  * prefix types (i.e. 'js/...' vs './js/...').
  */
-class PathMappingTranslationTest extends \PHPUnit_Framework_TestCase
+class PathMappingTranslationTest extends TestCase
 {
 
     public function testTranslate()

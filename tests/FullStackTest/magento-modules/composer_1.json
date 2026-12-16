@@ -29,6 +29,11 @@
 			"url": "https://packages.firegento.com"
 		}
 	],
+	"config": {
+		"allow-plugins": {
+			"magento-hackathon/magento-composer-installer": true
+		}
+	},
 	"extra":{
 		"magento-deploystrategy": "symlink",
         "auto-append-gitignore": true,

@@ -10,13 +10,14 @@ use MagentoHackathon\Composer\Magento\Factory\InstallStrategyFactory;
 use MagentoHackathon\Composer\Magento\Factory\ParserFactory;
 use MagentoHackathon\Composer\Magento\Repository\InstalledPackageFileSystemRepository;
 use org\bovigo\vfs\vfsStream;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Class ModuleManagerTest
  * @package MagentoHackathon\Composer\Magento
  * @author  Aydin Hassan <aydin@hotmail.co.uk>
  */
-class ModuleManagerTest extends \PHPUnit_Framework_TestCase
+class ModuleManagerTest extends TestCase
 {
     /**
      * @var ModuleManager
@@ -26,7 +27,7 @@ class ModuleManagerTest extends \PHPUnit_Framework_TestCase
     protected $unInstallStrategy;
     protected $installStrategyFactory;
 
-    public function setUp()
+    public function setUp(): void
     {
         vfsStream::setup('root');
         $this->installedPackageRepository = new InstalledPackageFileSystemRepository(
@@ -36,9 +37,9 @@ class ModuleManagerTest extends \PHPUnit_Framework_TestCase
 
         $config = new ProjectConfig(array(), array('config' => array('vendor-dir' => 'vendor')));
         $this->unInstallStrategy =
-            $this->getMock('MagentoHackathon\Composer\Magento\UnInstallStrategy\UnInstallStrategyInterface');
+            $this->createMock('MagentoHackathon\Composer\Magento\UnInstallStrategy\UnInstallStrategyInterface');
 
-        $parserFactory = $this->getMock('MagentoHackathon\Composer\Magento\Factory\ParserFactoryInterface');
+        $parserFactory = $this->createMock('MagentoHackathon\Composer\Magento\Factory\ParserFactoryInterface');
         $parserFactory
             ->expects($this->any())
             ->method('make')

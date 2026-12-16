@@ -3,20 +3,21 @@
 namespace MagentoHackathon\Composer\Magento\Parser;
 
 use org\bovigo\vfs\vfsStream;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Class PackageXmlParserTest
  * @package MagentoHackathon\Composer\Magento\Parser
  * @author Aydin Hassan <aydin@hotmail.co.uk>
  */
-class PackageXmlParserTest extends \PHPUnit_Framework_TestCase
+class PackageXmlParserTest extends TestCase
 {
     /**
      * @var string
      */
     protected $fixtureDir;
 
-    public function setUp()
+    public function setUp(): void
     {
         $root = vfsStream::setup('root');
         vfsStream::copyFromFileSystem(realpath(__DIR__ . '/../../../../res/fixtures'), $root);
@@ -72,7 +73,8 @@ class PackageXmlParserTest extends \PHPUnit_Framework_TestCase
     {
         $parser = new PackageXmlParser(vfsStream::url('root/PackageXmlValid.xml'));
         chmod(vfsStream::url('root/PackageXmlValid.xml'), 0000);
-        $this->setExpectedException('ErrorException', 'Package file "vfs://root/PackageXmlValid.xml" not readable');
+        $this->expectException(\ErrorException::class);
+        $this->expectExceptionMessage('Package file "vfs://root/PackageXmlValid.xml" not readable');
         $parser->getMappings();
     }
 

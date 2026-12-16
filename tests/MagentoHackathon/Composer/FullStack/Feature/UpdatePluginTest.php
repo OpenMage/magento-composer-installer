@@ -9,8 +9,9 @@
 namespace MagentoHackathon\Composer\Magento\Regression;
 
 use Cotya\ComposerTestFramework;
+use MagentoHackathon\Composer\Magento\FullStack\FullStackTestCase;
 
-class UpdatePluginTest extends ComposerTestFramework\PHPUnit\FullStackTestCase
+class UpdatePluginTest extends FullStackTestCase
 {
 
 
@@ -41,6 +42,11 @@ class UpdatePluginTest extends ComposerTestFramework\PHPUnit\FullStackTestCase
             'require' => [
                 'magento-hackathon/magento-composer-installer' => '999.0.0'
             ],
+            'config' => [
+                'allow-plugins' => [
+                    'magento-hackathon/magento-composer-installer' => true
+                ]
+            ],
             'extra' => [
                 'magento-deploysttrategy' => 'copy',
                 'magento-force' => 'override',
@@ -65,6 +71,11 @@ class UpdatePluginTest extends ComposerTestFramework\PHPUnit\FullStackTestCase
             'require' => [
                 'magento-hackathon/magento-composer-installer' => '997.0.0'
             ],
+            'config' => [
+                'allow-plugins' => [
+                    'magento-hackathon/magento-composer-installer' => true
+                ]
+            ],
             'extra' => [
                 'magento-deploysttrategy' => 'copy',
                 'magento-force' => 'override',
@@ -78,7 +89,7 @@ class UpdatePluginTest extends ComposerTestFramework\PHPUnit\FullStackTestCase
             $composer->update($projectDirectory, $composerJson);
             $this->fail('This point should not be reached but an exception should have been thrown');
         } catch (\Exception $e) {
-            $this->assertContains('Dont update the', $e->getMessage());
+            $this->assertStringContainsString('Dont update the', $e->getMessage());
         }
     }
 }

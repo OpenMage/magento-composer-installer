@@ -17,8 +17,9 @@ namespace MagentoHackathon\Composer\FullStack\Regression;
 
 use Composer\Util\Filesystem;
 use Cotya\ComposerTestFramework;
+use MagentoHackathon\Composer\Magento\FullStack\FullStackTestCase;
 
-class IssueC065Test extends ComposerTestFramework\PHPUnit\FullStackTestCase
+class IssueC065Test extends FullStackTestCase
 {
     /** @var  ComposerTestFramework\Composer\Wrapper */
     protected $composer;
@@ -32,7 +33,7 @@ class IssueC065Test extends ComposerTestFramework\PHPUnit\FullStackTestCase
     /** @var  string */
     protected $testFilePath;
 
-    protected function setUp()
+    protected function setUp(): void
     {
         $this->composer = new ComposerTestFramework\Composer\Wrapper();
         $this->projectDirectory = new \SplFileInfo(self::getTempComposerProjectPath());
@@ -79,6 +80,11 @@ MODMAN;
     "require": {
         "magento-hackathon/magento-composer-installer": "999.0.0"
     },
+    "config": {
+        "allow-plugins": {
+            "magento-hackathon/magento-composer-installer": true
+        }
+    },
     "extra": {
         "magento-deploy-strategy": "symlink",
         "magento-root-dir": "./mage"
@@ -91,7 +97,7 @@ JSON;
 
         $this->composer->install($this->projectDirectory, $composerJson);
 
-        $this->assertFileNotExists($this->testFilePath);
+        $this->assertFileDoesNotExist($this->testFilePath);
     }
 
     /**
@@ -120,6 +126,11 @@ JSON;
     "require": {
         "magento-hackathon/magento-composer-installer": "999.0.0"
     },
+    "config": {
+        "allow-plugins": {
+            "magento-hackathon/magento-composer-installer": true
+        }
+    },
     "extra": {
         "magento-deploy-strategy": "symlink",
         "magento-root-dir": "./mage",
@@ -133,7 +144,7 @@ JSON;
 
         $this->composer->install($this->projectDirectory, $composerJson);
 
-        $this->assertFileNotExists($this->testFilePath);
+        $this->assertFileDoesNotExist($this->testFilePath);
     }
 
     /**
@@ -161,6 +172,11 @@ JSON;
     ],
     "require": {
         "magento-hackathon/magento-composer-installer": "999.0.0"
+    },
+    "config": {
+        "allow-plugins": {
+            "magento-hackathon/magento-composer-installer": true
+        }
     },
     "extra": {
         "magento-deploy-strategy": "symlink",
