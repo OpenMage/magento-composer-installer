@@ -12,6 +12,7 @@ use Composer\Plugin\CommandEvent;
 use Composer\Repository\RepositoryManager;
 use Composer\Repository\WritableArrayRepository;
 use org\bovigo\vfs\vfsStream;
+use PHPUnit\Framework\TestCase;
 use ReflectionObject;
 
 /**
@@ -19,7 +20,7 @@ use ReflectionObject;
  * @package MagentoHackathon\Composer\Magento
  * @author  Aydin Hassan <aydin@hotmail.co.uk>
  */
-class PluginTest extends \PHPUnit_Framework_TestCase
+class PluginTest extends TestCase
 {
 
     protected $composer;
@@ -35,11 +36,11 @@ class PluginTest extends \PHPUnit_Framework_TestCase
         return \Composer\Factory::create($this->io);
     }
 
-    public function setUp()
+    public function setUp(): void
     {
-        $this->io = $this->getMock('\Composer\IO\NullIO');
+        $this->io = $this->createMock('\Composer\IO\NullIO');
         $this->composer = $this->buildComposerObject();
-        $this->config = $this->getMock('Composer\Config');
+        $this->config = $this->createMock('Composer\Config');
         $this->composer->setConfig($this->config);
         $this->root = vfsStream::setup('root', null, array('vendor' => array('bin' => array()), 'htdocs' => array()));
 
@@ -66,7 +67,7 @@ class PluginTest extends \PHPUnit_Framework_TestCase
 
 
         $this->plugin = $this->getMockBuilder('MagentoHackathon\Composer\Magento\Plugin')
-            ->setMethods(array('getEventManager', 'getModuleManager'))
+            ->onlyMethods(array('getEventManager', 'getModuleManager'))
             ->getMock();
 
         $repoManager    = \Composer\Repository\RepositoryFactory::manager(
@@ -75,7 +76,7 @@ class PluginTest extends \PHPUnit_Framework_TestCase
             \Composer\Factory::createHttpDownloader($this->io, $this->config)
         );
 
-        $this->eventManager = $this->getMock('MagentoHackathon\Composer\Magento\Event\EventManager');
+        $this->eventManager = $this->createMock('MagentoHackathon\Composer\Magento\Event\EventManager');
         $this->plugin
             ->expects($this->any())
             ->method('getEventManager')
@@ -90,17 +91,18 @@ class PluginTest extends \PHPUnit_Framework_TestCase
 
         $this->composer->setPackage($rootPackage);
 
+        $events = array();
         $this->eventManager
-            ->expects($this->at(0))
+            ->expects($this->exactly(2))
             ->method('listen')
-            ->with('post-package-deploy', $this->isType('array'));
-
-        $this->eventManager
-            ->expects($this->at(1))
-            ->method('listen')
-            ->with('post-package-uninstall', $this->isType('array'));
+            ->willReturnCallback(function ($event, $callback) use (&$events) {
+                $this->assertIsArray($callback);
+                $events[] = $event;
+            });
 
         $this->plugin->activate($this->composer, $this->io);
+
+        $this->assertSame(array('post-package-deploy', 'post-package-uninstall'), $events);
     }
 
     public function testDebugListenerIsAttached()
@@ -126,7 +128,7 @@ class PluginTest extends \PHPUnit_Framework_TestCase
         $this->plugin->activate($this->composer, $this->io);
         $moduleManagerMock = $this->getMockBuilder('\MagentoHackathon\Composer\Magento\ModuleManager')
             ->disableOriginalConstructor()
-            ->setMethods(['updateInstalledPackages'])
+            ->onlyMethods(['updateInstalledPackages'])
             ->getMock();
 
         $this->plugin
@@ -157,7 +159,7 @@ class PluginTest extends \PHPUnit_Framework_TestCase
         $this->plugin->activate($this->composer, $this->io);
         $moduleManagerMock = $this->getMockBuilder('\MagentoHackathon\Composer\Magento\ModuleManager')
             ->disableOriginalConstructor()
-            ->setMethods(['updateInstalledPackages'])
+            ->onlyMethods(['updateInstalledPackages'])
             ->getMock();
 
         $this->plugin
@@ -204,7 +206,7 @@ class PluginTest extends \PHPUnit_Framework_TestCase
         $this->plugin->activate($this->composer, $this->io);
         $moduleManagerMock = $this->getMockBuilder('\MagentoHackathon\Composer\Magento\ModuleManager')
             ->disableOriginalConstructor()
-            ->setMethods(['updateInstalledPackages'])
+            ->onlyMethods(['updateInstalledPackages'])
             ->getMock();
 
         $this->plugin

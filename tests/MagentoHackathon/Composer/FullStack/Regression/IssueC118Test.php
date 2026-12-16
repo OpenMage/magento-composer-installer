@@ -9,9 +9,10 @@
 namespace MagentoHackathon\Composer\Magento\Regression;
 
 use Cotya\ComposerTestFramework;
+use MagentoHackathon\Composer\Magento\FullStack\FullStackTestCase;
 use Symfony\Component\Process\Process;
 
-class IssueC118Test extends ComposerTestFramework\PHPUnit\FullStackTestCase
+class IssueC118Test extends FullStackTestCase
 {
 
 
@@ -47,6 +48,11 @@ class IssueC118Test extends ComposerTestFramework\PHPUnit\FullStackTestCase
                 'firegento/pdf' => '1.2.0',
                 'magento-hackathon/magento-composer-installer' => '*'
             ],
+            'config' => [
+                'allow-plugins' => [
+                    'magento-hackathon/magento-composer-installer' => true
+                ]
+            ],
             'extra' => [
                 'magento-deploysttrategy' => 'copy',
                 'magento-force' => 'override',
@@ -76,6 +82,11 @@ class IssueC118Test extends ComposerTestFramework\PHPUnit\FullStackTestCase
                 'firegento/pdf' => '1.2.0',
                 'magento-hackathon/magento-composer-installer' => '*'
             ],
+            'config' => [
+                'allow-plugins' => [
+                    'magento-hackathon/magento-composer-installer' => true
+                ]
+            ],
             'extra' => [
                 'magento-deploysttrategy' => 'copy',
                 'magento-force' => 'override',
@@ -91,7 +102,7 @@ class IssueC118Test extends ComposerTestFramework\PHPUnit\FullStackTestCase
 
     private function assertNoDeprecatedNotice(Process $process)
     {
-        $this->assertNotContains(
+        $this->assertStringNotContainsString(
             'Deprecation Notice',
             $process->getErrorOutput(),
             'The last command contained a Deprecated Notice'

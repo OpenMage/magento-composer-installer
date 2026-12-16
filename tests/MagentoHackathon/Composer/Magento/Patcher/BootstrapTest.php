@@ -4,11 +4,12 @@ namespace MagentoHackathon\Composer\Magento\Patcher;
 
 use MagentoHackathon\Composer\Magento\ProjectConfig;
 use org\bovigo\vfs\vfsStream;
+use PHPUnit\Framework\TestCase;
 
 /**
  * @group patcher
  */
-class BootstrapTest extends \PHPUnit_Framework_TestCase
+class BootstrapTest extends TestCase
 {
     /**
      * @dataProvider mageFileProvider
@@ -119,9 +120,6 @@ class BootstrapTest extends \PHPUnit_Framework_TestCase
         $this->assertFalse($patcher->patch());
     }
 
-    /**
-     * @expectedException DomainException
-     */
     public function testPatchingThrowsIfEnabledAndRunWithMissingMagePhpFile()
     {
         vfsStream::setup('root', null, array()); // empty FS
@@ -134,6 +132,7 @@ class BootstrapTest extends \PHPUnit_Framework_TestCase
             array()
         );
 
+        $this->expectException(\DomainException::class);
         Bootstrap::fromConfig($config)->patch();
     }
 }

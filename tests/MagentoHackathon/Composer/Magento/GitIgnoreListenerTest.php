@@ -6,13 +6,14 @@ use MagentoHackathon\Composer\Magento\Deploy\Manager\Entry;
 use MagentoHackathon\Composer\Magento\Deploystrategy\Symlink;
 use MagentoHackathon\Composer\Magento\Event\PackageDeployEvent;
 use MagentoHackathon\Composer\Magento\Event\PackageUnInstallEvent;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Class GitIgnoreListenerTest
  * @package MagentoHackathon\Composer\Magento
  * @author  Aydin Hassan <aydin@hotmail.co.uk>
  */
-class GitIgnoreListenerTest extends \PHPUnit_Framework_TestCase
+class GitIgnoreListenerTest extends TestCase
 {
     /**
      * @var GitIgnoreListener
@@ -24,7 +25,7 @@ class GitIgnoreListenerTest extends \PHPUnit_Framework_TestCase
      */
     protected $gitIgnore;
 
-    public function setUp()
+    public function setUp(): void
     {
         $this->gitIgnore = $this->getMockBuilder('MagentoHackathon\Composer\Magento\GitIgnore')
             ->disableOriginalConstructor()

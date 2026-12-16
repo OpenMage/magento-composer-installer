@@ -2,11 +2,13 @@
 
 namespace MagentoHackathon\Composer\Magento\Parser;
 
+use PHPUnit\Framework\TestCase;
+
 /**
  * Class MapParserTest
  * @package MagentoHackathon\Composer\Magento\Parser
  */
-class MapParserTest extends \PHPUnit_Framework_TestCase
+class MapParserTest extends TestCase
 {
 
     public function testGetMappings()

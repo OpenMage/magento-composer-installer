@@ -5,17 +5,18 @@ namespace MagentoHackathon\Composer\Magento\Factory;
 use Composer\Package\Package;
 use MagentoHackathon\Composer\Magento\ProjectConfig;
 use org\bovigo\vfs\vfsStream;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Class DeploystrategyFactoryTest
  * @package MagentoHackathon\Composer\Magento\Factory
  * @author  Aydin Hassan <aydin@hotmail.co.uk>
  */
-class DeploystrategyFactoryTest extends \PHPUnit_Framework_TestCase
+class DeploystrategyFactoryTest extends TestCase
 {
     protected $root;
 
-    public function setUp()
+    public function setUp(): void
     {
         $this->root = vfsStream::setup('root', null, array('vendor' => array(), 'htdocs' => array()));
     }

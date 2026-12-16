@@ -3,8 +3,9 @@
 namespace MagentoHackathon\Composer\Magento\Regression;
 
 use Cotya\ComposerTestFramework;
+use MagentoHackathon\Composer\Magento\FullStack\FullStackTestCase;
 
-class IssueC039Test extends ComposerTestFramework\PHPUnit\FullStackTestCase
+class IssueC039Test extends FullStackTestCase
 {
 
 
@@ -40,6 +41,11 @@ class IssueC039Test extends ComposerTestFramework\PHPUnit\FullStackTestCase
                 'magento-hackathon/magento-composer-installer' => '999.0.0',
                 'magento-hackathon/magento-composer-installer-test-updatefileremove' => '1.0.0'
             ],
+            'config' => [
+                'allow-plugins' => [
+                    'magento-hackathon/magento-composer-installer' => true
+                ]
+            ],
             'extra' => [
                 'magento-deploysttrategy' => 'symlink',
                 'magento-root-dir' => './build'
@@ -67,6 +73,11 @@ class IssueC039Test extends ComposerTestFramework\PHPUnit\FullStackTestCase
             'require' => [
                 'magento-hackathon/magento-composer-installer' => '*',
             ],
+            'config' => [
+                'allow-plugins' => [
+                    'magento-hackathon/magento-composer-installer' => true
+                ]
+            ],
             'extra' => [
                 'magento-deploysttrategy' => 'symlink',
                 'magento-root-dir' => './build'
@@ -76,7 +87,7 @@ class IssueC039Test extends ComposerTestFramework\PHPUnit\FullStackTestCase
         $composerJson->fwrite(json_encode($json, JSON_PRETTY_PRINT));
         $composer->update($projectDirectory, $composerJson);
 
-        $this->assertFileNotExists($testFilePath);
+        $this->assertFileDoesNotExist($testFilePath);
         $this->assertFalse(is_link($testFilePath), 'There is still a link');
     }
 }

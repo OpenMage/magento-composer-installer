@@ -7,13 +7,16 @@
         {
             "type": "composer",
             "url": "https://packages.firegento.com"
-        },
-        {
-            "type": "github",
-            "canonical": false,
-            "url": "https://github.com/OpenMageModuleFostering/mage_all_latest"
         }
     ],
+    "config": {
+        "allow-plugins": {
+            "magento-hackathon/magento-composer-installer": true
+        },
+        "audit": {
+            "block-insecure": false
+        }
+    },
     "extra": {
         "magento-deploystrategy": "copy",
         "magento-deploy-ignore": {

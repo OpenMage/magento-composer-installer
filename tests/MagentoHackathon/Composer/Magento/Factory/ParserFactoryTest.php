@@ -5,17 +5,18 @@ namespace MagentoHackathon\Composer\Magento\Factory;
 use Composer\Package\Package;
 use MagentoHackathon\Composer\Magento\ProjectConfig;
 use org\bovigo\vfs\vfsStream;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Class ParserFactoryTest
  * @package MagentoHackathon\Composer\Magento\Parser
  * @author  Aydin Hassan <aydin@hotmail.co.uk>
  */
-class ParserFactoryTest extends \PHPUnit_Framework_TestCase
+class ParserFactoryTest extends TestCase
 {
     protected $root;
 
-    public function setUp()
+    public function setUp(): void
     {
         $this->root = vfsStream::setup('root');
     }
@@ -70,10 +71,8 @@ class ParserFactoryTest extends \PHPUnit_Framework_TestCase
 
     public function testExceptionIsThrownIfNoParserConditionsAreMet()
     {
-        $this->setExpectedException(
-            'ErrorException',
-            'Unable to find deploy strategy for module: "module-package" no known mapping'
-        );
+        $this->expectException(\ErrorException::class);
+        $this->expectExceptionMessage('Unable to find deploy strategy for module: "module-package" no known mapping');
 
         $package = new Package('module-package', '1.0.0', 'module-package');
 

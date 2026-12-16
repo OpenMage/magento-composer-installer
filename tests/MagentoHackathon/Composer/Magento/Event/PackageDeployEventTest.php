@@ -4,12 +4,13 @@ namespace MagentoHackathon\Composer\Magento\Event;
 
 use MagentoHackathon\Composer\Magento\Deploy\Manager\Entry;
 use MagentoHackathon\Composer\Magento\Event\PackageDeployEvent;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Class PackageDeployEventTest
  * @author Aydin Hassan <aydin@hotmail.co.uk>
  */
-class PackageDeployEventTest extends \PHPUnit_Framework_TestCase
+class PackageDeployEventTest extends TestCase
 {
     public function testGetters()
     {
