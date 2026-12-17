@@ -43,16 +43,7 @@ This will change, as soon as someone is willing to pay for supporting them.
 If you have problems please have patience, as normal support is done during free time.  
 If you are willing to pay to get your problem fixed, communicate this from the start to get faster responses.
  
-If you need consulting, support, training or help regarding Magento and Composer,
-you have the chance to hire one of the following people/companies.
- 
-* Daniel Fahlke aka Flyingmana (Maintainer): flyingmana@googlemail.com [@Flyingmana](https://twitter.com/Flyingmana)
-* brandung - Magento Team: magento-team@brandung.de (http://brandung.de)
- 
-other support contacts
- 
-* irc: freenode the channels #magento-composer #magento-reddit and for german speaking people #magento-de 
-* twitter: [@firegento](https://twitter.com/firegento)
+Please use the issue management from gihub to get support or report issues.
 
 ### changelog
 
@@ -222,6 +213,7 @@ Note: Windows users please run ```phpunit``` with Administrator permissions.
 
 ### Core Contributors
 
+* OpenMage-Team
 * Daniel Fahlke aka Flyingmana (Maintainer)
 * Jörg Weller
 * Karl Spies
