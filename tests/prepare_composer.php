@@ -1,6 +1,7 @@
 <?php
+
 copy('https://getcomposer.org/installer', 'composer-setup.php');
-echo hash_file('SHA384', 'composer-setup.php').PHP_EOL;
+echo hash_file('SHA384', 'composer-setup.php') . PHP_EOL;
 $command = 'php composer-setup.php';
 if (getenv('COMPOSER_VERSION')) {
     if (getenv('COMPOSER_VERSION') === 'beta') {
@@ -10,7 +11,7 @@ if (getenv('COMPOSER_VERSION')) {
     } elseif (getenv('COMPOSER_VERSION') === 'dev') {
         $command = ('php composer-setup.php --snapshot');
     } else {
-        $command = ('php composer-setup.php --version='.getenv('COMPOSER_VERSION'));
+        $command = ('php composer-setup.php --version=' . getenv('COMPOSER_VERSION'));
     }
 }
 echo "execute: $command" . PHP_EOL;

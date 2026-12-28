@@ -1,9 +1,16 @@
 <?php
+
 /**
  * Composer Magento Installer
  */
 
 namespace MagentoHackathon\Composer\Magento\Deploystrategy;
+
+use Exception;
+use FilesystemIterator;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
 
 /**
  * Move deploy strategy
@@ -13,22 +20,13 @@ class Move extends Copy
 {
     /**
      * transfer by moving files
-     *
-     * @param string $item
-     * @param string $subDestPath
-     * @return bool
      */
-    protected function transfer($item, $subDestPath)
+    protected function transfer(string $item, string $subDestPath): bool
     {
         return rename($item, $subDestPath);
     }
 
-    /**
-     * afterDeploy
-     *
-     * @return void
-     */
-    protected function afterDeploy()
+    protected function afterDeploy(): void
     {
         if (is_dir($this->sourceDir)) {
             $this->removeDir($this->sourceDir);
@@ -38,27 +36,27 @@ class Move extends Copy
     /**
      * Recursively remove files and folders from given path
      *
-     * @param $path
-     * @return void
-     * @throws \Exception
+     * @throws Exception
      */
-    private function removeDir($path)
+    private function removeDir(string $path): void
     {
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($path, \RecursiveDirectoryIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::CHILD_FIRST
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST,
         );
+
+        /** @var SplFileInfo $fileInfo */
         foreach ($iterator as $fileInfo) {
             $filename = $fileInfo->getFilename();
-            if ($filename != '..' || $filename != '.') {
+            if ($filename != '..' && $filename !== '.') {
                 $removeAction = ($fileInfo->isDir() ? 'rmdir' : 'unlink');
                 try {
                     $removeAction($fileInfo->getRealPath());
-                } catch (\Exception $e) {
+                } catch (Exception $e) {
                     if (strpos($e->getMessage(), 'Directory not empty')) {
                         $this->removeDir($fileInfo->getRealPath());
                     } else {
-                        throw new Exception(sprintf('%s could not be removed.', $fileInfo->getRealPath()));
+                        throw new Exception(sprintf('%s could not be removed.', $fileInfo->getRealPath()), $e->getCode(), $e);
                     }
                 }
             }

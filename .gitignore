@@ -1,6 +1,12 @@
+/.cache
+/.ddev/config.yaml
 /.idea
-/composer.phar
+/build
 /vendor
-/composer.json.bak
+
+/composer.phar
 covarage-clover.xml
 junit.xml
+
+# PHP CS Fixer configuration
+/.php-cs-fixer.php

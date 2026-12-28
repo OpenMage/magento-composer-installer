@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Composer Magento Installer
  */
@@ -6,6 +7,10 @@
 namespace MagentoHackathon\Composer\Magento\Deploystrategy;
 
 use Composer\Util\Filesystem;
+use ErrorException;
+use FilesystemIterator;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 
 /**
  * Abstract deploy strategy
@@ -13,92 +18,68 @@ use Composer\Util\Filesystem;
 abstract class DeploystrategyAbstract
 {
     /**
-     * The path mappings to map project's directories to magento's directory structure
-     *
-     * @var array
+     * The path mappings to map project's directories to OpenMage's directory structure
      */
-    protected $mappings = array();
+    protected array $mappings = [];
 
     /**
      * The current mapping of the deployment iteration
-     *
-     * @var array
      */
-    protected $currentMapping = array();
+    protected array $currentMapping = [];
 
     /**
      * The List of entries which files should not get deployed
-     *
-     * @var array
      */
-    protected $ignoredMappings = array();
+    protected array $ignoredMappings = [];
 
 
     /**
-     * The magento installation's base directory
-     *
-     * @var string
+     * The OpenMage installation's base directory
      */
-    protected $destDir;
+    protected string $destDir;
 
     /**
      * The module's base directory
-     *
-     * @var string
      */
-    protected $sourceDir;
+    protected string $sourceDir;
 
     /**
      * If set overrides existing files
-     *
-     * @var bool
      */
-    protected $isForced = false;
+    protected bool $isForced = false;
 
     /**
      * List of files/folders which were
-     * created via any of the deploy methods
-     *
-     * @var array
+     * created via any of the deployment methods
      */
-    protected $deployedFiles = array();
+    protected array $deployedFiles = [];
 
     /**
      * List of files/folders which were
      * remove via this remove operation
-     *
-     * @var array
      */
-    protected $removedFiles = array();
+    protected array $removedFiles = [];
 
-    /**
-     * @var Filesystem
-     */
-    protected $filesystem;
+    protected Filesystem $filesystem;
 
     /**
      * Constructor
-     *
-     * @param string $sourceDir
-     * @param string $destDir
      */
-    public function __construct($sourceDir, $destDir)
+    public function __construct(string $sourceDir, string $destDir)
     {
         $this->destDir      = $destDir;
         $this->sourceDir    = $sourceDir;
-        $this->filesystem   = new Filesystem;
+        $this->filesystem   = new Filesystem();
     }
 
     /**
      * Executes the deployment strategy for each mapping
-     *
-     * @return \MagentoHackathon\Composer\Magento\Deploystrategy\DeploystrategyAbstract
      */
-    public function deploy()
+    public function deploy(): DeploystrategyAbstract
     {
         $this->beforeDeploy();
         foreach ($this->getMappings() as $data) {
-            list ($source, $dest) = $data;
+            [$source, $dest] = $data;
             $this->setCurrentMapping($data);
             $this->create($source, $dest);
         }
@@ -106,34 +87,18 @@ abstract class DeploystrategyAbstract
         return $this;
     }
 
-    /**
-     * beforeDeploy
-     *
-     * @return void
-     */
-    protected function beforeDeploy()
-    {
-    }
+    protected function beforeDeploy(): void {}
 
-    /**
-     * afterDeploy
-     *
-     * @return void
-     */
-    protected function afterDeploy()
-    {
-    }
+    protected function afterDeploy(): void {}
 
     /**
      * Removes the module's files in the given path from the target dir
-     *
-     * @return \MagentoHackathon\Composer\Magento\Deploystrategy\DeploystrategyAbstract
      */
-    public function clean()
+    public function clean(): DeploystrategyAbstract
     {
         $this->beforeClean();
         foreach ($this->getMappings() as $data) {
-            list ($source, $dest) = $data;
+            [$source, $dest] = $data;
             $this->remove($source, $dest);
             $this->rmEmptyDirsRecursive(dirname($dest), $this->getDestDir());
         }
@@ -141,100 +106,70 @@ abstract class DeploystrategyAbstract
         return $this;
     }
 
-    /**
-     * beforeClean
-     *
-     * @return void
-     */
-    protected function beforeClean()
-    {
-    }
+    protected function beforeClean(): void {}
+
+    protected function afterClean(): void {}
 
     /**
-     * afterClean
-     *
-     * @return void
+     * Returns the destination dir of the OpenMage module
      */
-    protected function afterClean()
-    {
-    }
-
-    /**
-     * Returns the destination dir of the magento module
-     *
-     * @return string
-     */
-    protected function getDestDir()
+    protected function getDestDir(): string
     {
         return $this->destDir;
     }
 
     /**
      * Returns the current path of the extension
-     *
-     * @return mixed
      */
-    protected function getSourceDir()
+    protected function getSourceDir(): string
     {
         return $this->sourceDir;
     }
 
     /**
      * If set overrides existing files
-     *
-     * @return bool
      */
-    public function isForced()
+    public function isForced(): bool
     {
         return $this->isForced;
     }
 
     /**
      * Setter for isForced property
-     *
-     * @param bool $forced
      */
-    public function setIsForced($forced = true)
+    public function setIsForced(bool $forced = true): void
     {
-        $this->isForced = (bool)$forced;
+        $this->isForced = $forced;
     }
 
     /**
-     * Returns the path mappings to map project's directories to magento's directory structure
-     *
-     * @return array
+     * Returns the path mappings to map project's directories to OpenMage's directory structure
      */
-    public function getMappings()
+    public function getMappings(): array
     {
         return $this->mappings;
     }
 
     /**
-     * Sets path mappings to map project's directories to magento's directory structure
-     *
-     * @param array $mappings
+     * Sets path mappings to map project's directories to OpenMage's directory structure
      */
-    public function setMappings(array $mappings)
+    public function setMappings(array $mappings): void
     {
         $this->mappings = $mappings;
     }
 
     /**
      * Gets the current mapping used on the deployment iteration
-     *
-     * @return array
      */
-    public function getCurrentMapping()
+    public function getCurrentMapping(): array
     {
         return $this->currentMapping;
     }
 
     /**
      * Sets the current mapping used on the deployment iteration
-     *
-     * @param array $mapping
      */
-    public function setCurrentMapping($mapping)
+    public function setCurrentMapping(array $mapping): void
     {
         $this->currentMapping = $mapping;
     }
@@ -242,37 +177,26 @@ abstract class DeploystrategyAbstract
 
     /**
      * sets the current ignored mappings
-     *
-     * @param $ignoredMappings
      */
-    public function setIgnoredMappings($ignoredMappings)
+    public function setIgnoredMappings(array $ignoredMappings): void
     {
         $this->ignoredMappings = $ignoredMappings;
     }
 
     /**
      * gets the current ignored mappings
-     *
-     * @return array
      */
-    public function getIgnoredMappings()
+    public function getIgnoredMappings(): array
     {
         return $this->ignoredMappings;
     }
-
-
-    /**
-     * @param string $destination
-     *
-     * @return bool
-     */
-    protected function isDestinationIgnored($destination)
+    protected function isDestinationIgnored(string $destination): bool
     {
         $destination = '/' . $destination;
         $destination = str_replace('/./', '/', $destination);
         $destination = str_replace('//', '/', $destination);
         foreach ($this->ignoredMappings as $ignored) {
-            if (0 === strpos($ignored, $destination)) {
+            if (str_starts_with($ignored, $destination)) {
                 return true;
             }
         }
@@ -282,34 +206,22 @@ abstract class DeploystrategyAbstract
     /**
      * Add a key value pair to mapping
      */
-    public function addMapping($key, $value)
+    public function addMapping(string $key, string $value): void
     {
-        $this->mappings[] = array($key, $value);
+        $this->mappings[] = [$key, $value];
     }
 
-    /**
-     * @param string $path
-     * @return string
-     */
-    protected function removeLeadingSlash($path)
+    protected function removeLeadingSlash(string $path): string
     {
         return ltrim($path, '\\/');
     }
 
-    /**
-     * @param string $path
-     * @return string
-     */
-    protected function removeTrailingSlash($path)
+    protected function removeTrailingSlash(string $path): string
     {
         return rtrim($path, '\\/');
     }
 
-    /**
-     * @param string $path
-     * @return string
-     */
-    protected function removeLeadingAndTrailingSlash($path)
+    protected function removeLeadingAndTrailingSlash(string $path): string
     {
         return trim($path, '\\/');
     }
@@ -319,16 +231,12 @@ abstract class DeploystrategyAbstract
      *
      * Delegate the creation of the module's files in the given destination.
      *
-     * @param string $source
-     * @param string $dest
-     *
-     * @throws \ErrorException
-     * @return bool
+     * @throws ErrorException
      */
-    public function create($source, $dest)
+    public function create(string $source, string $dest): bool
     {
         if ($this->isDestinationIgnored($dest)) {
-            return;
+            return false;
         }
 
         $sourcePath = $this->getSourceDir() . '/' . $this->removeLeadingSlash($source);
@@ -357,7 +265,7 @@ abstract class DeploystrategyAbstract
         */
 
         // Create target directory if it ends with a directory separator
-        if (!file_exists($destPath) && in_array(substr($destPath, -1), array('/', '\\')) && !is_dir($sourcePath)) {
+        if (!file_exists($destPath) && in_array(substr($destPath, -1), ['/', '\\'], true) && !is_dir($sourcePath)) {
             mkdir($destPath, 0777, true);
             $destPath = $this->removeTrailingSlash($destPath);
         }
@@ -379,7 +287,7 @@ abstract class DeploystrategyAbstract
             }
 
             // Source file isn't a valid file or glob
-            throw new \ErrorException("Source $sourcePath does not exist");
+            throw new ErrorException("Source $sourcePath does not exist");
         }
         return $this->createDelegate($source, $dest);
     }
@@ -387,12 +295,9 @@ abstract class DeploystrategyAbstract
     /**
      * Remove (unlink) the destination file
      *
-     * @param string $source
-     * @param string $dest
-     *
-     * @throws \ErrorException
+     * @throws ErrorException
      */
-    public function remove($source, $dest)
+    public function remove(string $source, string $dest): void
     {
         $sourcePath = $this->getSourceDir() . '/' . ltrim($this->removeTrailingSlash($source), '\\/');
         $destPath = $this->getDestDir() . '/' . ltrim($dest, '\\/');
@@ -423,17 +328,14 @@ abstract class DeploystrategyAbstract
 
     /**
      * Remove an empty directory branch up to $stopDir, or stop at the first non-empty parent.
-     *
-     * @param string $dir
-     * @param string $stopDir
      */
-    public function rmEmptyDirsRecursive($dir, $stopDir = null)
+    public function rmEmptyDirsRecursive(string $dir, ?string $stopDir = null): void
     {
         $absoluteDir = $this->getDestDir() . '/' . $dir;
         if (is_dir($absoluteDir)) {
-            $iterator = new \RecursiveIteratorIterator(
-                new \RecursiveDirectoryIterator($absoluteDir, \RecursiveDirectoryIterator::SKIP_DOTS),
-                \RecursiveIteratorIterator::CHILD_FIRST
+            $iterator = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($absoluteDir, FilesystemIterator::SKIP_DOTS),
+                RecursiveIteratorIterator::CHILD_FIRST,
             );
 
             if (iterator_count($iterator) > 0) {
@@ -448,7 +350,7 @@ abstract class DeploystrategyAbstract
 
             // The specified directory is empty
             if (@rmdir($absoluteDir)) {
-                // If the parent directory doesn't match the $stopDir and it's empty, remove it, too
+                // If the parent directory doesn't match the $stopDir, and it's empty, remove it, too
                 $parentDir = dirname($dir);
                 $absoluteParentDir = $this->getDestDir() . '/' . $parentDir;
                 if (!isset($stopDir) || (realpath($stopDir) !== realpath($absoluteParentDir))) {
@@ -463,19 +365,13 @@ abstract class DeploystrategyAbstract
      * Create the module's files in the given destination.
      *
      * NOTE: source and dest have to be passed as relative directories, like they are listed in the mapping
-     *
-     * @param string $source
-     * @param string $dest
-     *
-     * @return bool
      */
-    abstract protected function createDelegate($source, $dest);
+    abstract protected function createDelegate(string $source, string $dest): bool;
 
     /**
      * Add a file/folder to the list of deployed files
-     * @param string $file
      */
-    public function addDeployedFile($file)
+    public function addDeployedFile(string $file): void
     {
         $destination = str_replace('\\', '/', $this->getDestDir());
         //strip of destination deploy
@@ -486,9 +382,8 @@ abstract class DeploystrategyAbstract
 
     /**
      * Add a file/folder to the list of removed files
-     * @param string $file
      */
-    public function addRemovedFile($file)
+    public function addRemovedFile(string $file): void
     {
         //strip of destination deploy location
         $file = preg_replace(sprintf('/^%s/', preg_quote($this->getDestDir(), '/')), '', $file);
@@ -497,20 +392,16 @@ abstract class DeploystrategyAbstract
 
     /**
      * Get all the deployed files
-     *
-     * @return array
      */
-    public function getDeployedFiles()
+    public function getDeployedFiles(): array
     {
         return array_unique($this->deployedFiles);
     }
 
     /**
      * Get all the removed files
-     *
-     * @return array
      */
-    public function getRemovedFiles()
+    public function getRemovedFiles(): array
     {
         return $this->removedFiles;
     }

@@ -6,39 +6,28 @@ namespace MagentoHackathon\Composer\Magento;
  * Class GitIgnore
  * @package MagentoHackathon\Composer\Magento
  * @author  Aydin Hassan <aydin@hotmail.co.uk>
+ * @see GitIgnoreTest
  */
 class GitIgnore
 {
-    /**
-     * @var array
-     */
-    protected $lines = array();
+    protected array $lines = [];
 
-    /**
-     * @var string|null
-     */
-    protected $gitIgnoreLocation;
+    protected ?string $gitIgnoreLocation;
 
-    /**
-     * @var bool
-     */
-    protected $hasChanges = false;
+    protected bool $hasChanges = false;
 
-    /**
-     * @param string $fileLocation
-     */
-    public function __construct($fileLocation)
+    public function __construct(string $fileLocation)
     {
         $this->gitIgnoreLocation = $fileLocation;
         if (file_exists($fileLocation)) {
-            $this->lines = $this->removeDuplicates(file($fileLocation, FILE_IGNORE_NEW_LINES));
+            $lines = file($fileLocation, FILE_IGNORE_NEW_LINES);
+            if (is_array($lines)) {
+                $this->lines = $this->removeDuplicates($lines);
+            }
         }
     }
 
-    /**
-     * @param string $file
-     */
-    public function addEntry($file)
+    public function addEntry(string $file): void
     {
         $file = $this->prependSlashIfNotExist($file);
         if (!in_array($file, $this->lines)) {
@@ -47,23 +36,17 @@ class GitIgnore
         $this->hasChanges = true;
     }
 
-    /**
-     * @param array $files
-     */
-    public function addMultipleEntries(array $files)
+    public function addMultipleEntries(array $files): void
     {
         foreach ($files as $file) {
             $this->addEntry($file);
         }
     }
 
-    /**
-     * @param string $file
-     */
-    public function removeEntry($file)
+    public function removeEntry(string $file): void
     {
         $file = $this->prependSlashIfNotExist($file);
-        $key = array_search($file, $this->lines);
+        $key = array_search($file, $this->lines, true);
         if (false !== $key) {
             unset($this->lines[$key]);
             $this->hasChanges = true;
@@ -73,10 +56,7 @@ class GitIgnore
         }
     }
 
-    /**
-     * @param array $files
-     */
-    public function removeMultipleEntries(array $files)
+    public function removeMultipleEntries(array $files): void
     {
         foreach ($files as $file) {
             $this->removeEntry($file);
@@ -86,7 +66,7 @@ class GitIgnore
     /**
      * @return array
      */
-    public function getEntries()
+    public function getEntries(): bool|array
     {
         return $this->lines;
     }
@@ -94,9 +74,9 @@ class GitIgnore
     /**
      * Write the file
      */
-    public function write()
+    public function write(): void
     {
-        if ($this->hasChanges) {
+        if ($this->hasChanges && is_string($this->gitIgnoreLocation)) {
             file_put_contents($this->gitIgnoreLocation, implode("\n", $this->lines));
         }
     }
@@ -104,11 +84,8 @@ class GitIgnore
     /**
      * Prepend a forward slash to a path
      * if it does not already start with one.
-     *
-     * @param string $file
-     * @return string
      */
-    private function prependSlashIfNotExist($file)
+    private function prependSlashIfNotExist(string $file): string
     {
         return sprintf('/%s', ltrim($file, '/'));
     }
@@ -116,23 +93,20 @@ class GitIgnore
     /**
      * Removes duplicate patterns from the input array, without touching comments, line breaks etc.
      * Will remove the last duplicate pattern.
-     *
-     * @param array $lines
-     * @return array
      */
-    private function removeDuplicates($lines)
+    private function removeDuplicates(array $lines): array
     {
         // remove empty lines
         $duplicates = array_filter($lines);
 
         // remove comments
-        $duplicates = array_filter($duplicates, function ($line) {
-            return strpos($line, '#') !== 0;
+        $duplicates = array_filter($duplicates, function ($line): bool {
+            return !str_starts_with($line, '#');
         });
 
         // check if duplicates exist
         if (count($duplicates) !== count(array_unique($duplicates))) {
-            $duplicates = array_filter(array_count_values($duplicates), function ($count) {
+            $duplicates = array_filter(array_count_values($duplicates), function (int $count): bool {
                 return $count > 1;
             });
 
@@ -141,7 +115,7 @@ class GitIgnore
             foreach ($duplicates as $duplicate => $count) {
                 // remove all duplicates, except the first one
                 for ($i = 1; $i < $count; $i++) {
-                    $key = array_search($duplicate, $lines);
+                    $key = array_search($duplicate, $lines, true);
                     unset($lines[$key]);
                 }
             }

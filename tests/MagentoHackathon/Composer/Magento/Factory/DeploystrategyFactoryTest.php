@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MagentoHackathon\Composer\Magento\Factory;
 
 use Composer\Package\Package;
@@ -12,71 +14,62 @@ use PHPUnit\Framework\TestCase;
  * @package MagentoHackathon\Composer\Magento\Factory
  * @author  Aydin Hassan <aydin@hotmail.co.uk>
  */
-class DeploystrategyFactoryTest extends TestCase
+final class DeploystrategyFactoryTest extends TestCase
 {
-    protected $root;
-
-    public function setUp(): void
+    protected function setUp(): void
     {
-        $this->root = vfsStream::setup('root', null, array('vendor' => array(), 'htdocs' => array()));
+        vfsStream::setup('root', null, ['vendor' => [], 'htdocs' => []]);
     }
 
-    /**
-     * @dataProvider strategyProvider
-     * @param string $strategy
-     * @param string $expectedClass
-     */
-    public function testCorrectDeployStrategyIsReturned($strategy, $expectedClass)
+    #[\PHPUnit\Framework\Attributes\DataProvider('strategyProvider')]
+    public function testCorrectDeployStrategyIsReturned(string $strategy, string $expectedClass): void
     {
-        $package = new Package("some/package", "1.0.0", "some/package");
-        $config = new ProjectConfig(array(
+        $package = new Package('some/package', '1.0.0', 'some/package');
+        $config = new ProjectConfig([
             'magento-deploystrategy' => $strategy,
             'magento-root-dir' => vfsStream::url('root/htdocs'),
-        ), array());
+        ], []);
         $factory = new DeploystrategyFactory($config);
         $instance = $factory->make($package, sprintf('%s/some/package', vfsStream::url('root/vendor')));
-        $this->assertInstanceOf($expectedClass, $instance);
+        self::assertInstanceOf($expectedClass, $instance);
     }
 
-    /**
-     * @return array
-     */
-    public function strategyProvider()
+    public static function strategyProvider(): array
     {
-        return array(
-            array('copy',    '\MagentoHackathon\Composer\Magento\Deploystrategy\Copy'),
-            array('symlink', '\MagentoHackathon\Composer\Magento\Deploystrategy\Symlink'),
-            array('link',    '\MagentoHackathon\Composer\Magento\Deploystrategy\Link'),
-            array('none',    '\MagentoHackathon\Composer\Magento\Deploystrategy\None'),
-        );
+        return [
+            ['copy',    \MagentoHackathon\Composer\Magento\Deploystrategy\Copy::class],
+            ['symlink', \MagentoHackathon\Composer\Magento\Deploystrategy\Symlink::class],
+            ['link',    \MagentoHackathon\Composer\Magento\Deploystrategy\Link::class],
+            ['none',    \MagentoHackathon\Composer\Magento\Deploystrategy\None::class],
+        ];
     }
 
-    public function testSymlinkStrategyIsUsedIfConfiguredStrategyNotFound()
+    public function testSymlinkStrategyIsUsedIfConfiguredStrategyNotFound(): void
     {
-        $package = new Package("some/package", "1.0.0", "some/package");
-        $config = new ProjectConfig(array(
+        $package = new Package('some/package', '1.0.0', 'some/package');
+        $config = new ProjectConfig([
             'magento-deploystrategy' => 'lolnotarealstrategy',
             'magento-root-dir' => vfsStream::url('root/htdocs'),
-        ), array());
+        ], []);
         $factory = new DeploystrategyFactory($config);
 
         $instance = $factory->make($package, sprintf('%s/some/package', vfsStream::url('root/vendor')));
-        $this->assertInstanceOf('\MagentoHackathon\Composer\Magento\Deploystrategy\Symlink', $instance);
+        self::assertInstanceOf(\MagentoHackathon\Composer\Magento\Deploystrategy\Symlink::class, $instance);
     }
 
-    public function testIndividualOverrideTakesPrecedence()
+    public function testIndividualOverrideTakesPrecedence(): void
     {
-        $package = new Package("some/package", "1.0.0", "some/package");
-        $config = new ProjectConfig(array(
+        $package = new Package('some/package', '1.0.0', 'some/package');
+        $config = new ProjectConfig([
             'magento-deploystrategy' => 'symlink',
-            'magento-deploystrategy-overwrite' => array('some/package' => 'none'),
+            'magento-deploystrategy-overwrite' => ['some/package' => 'none'],
             'magento-root-dir' => vfsStream::url('root/htdocs'),
-        ), array());
+        ], []);
 
         $factory = new DeploystrategyFactory($config);
 
         $instance = $factory->make($package, sprintf('%s/some/package', vfsStream::url('root/vendor')));
-        $this->assertInstanceOf('\MagentoHackathon\Composer\Magento\Deploystrategy\None', $instance);
+        self::assertInstanceOf(\MagentoHackathon\Composer\Magento\Deploystrategy\None::class, $instance);
     }
 }
 

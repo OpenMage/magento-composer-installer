@@ -12,9 +12,9 @@ jobs:
       max-parallel: 5
       matrix:
         operating-system: [ubuntu-latest]
-        php-versions: [ '7.4', '7.3', '8.2', '8.5' ]
+        php-versions: ['8.2', '8.5' ]
     steps:
-      - uses: actions/checkout@v1
+      - uses: actions/checkout@v7
       - name: Setup PHP
         uses: shivammathur/setup-php@master
         with:
@@ -33,7 +33,7 @@ jobs:
       - name: Run Unit Tests
         run: ./vendor/bin/phpunit --coverage-clover=coverage.clover --log-junit=junit.xml --testsuite=Unit;
       - name: prepare SonarCloud Scan Data
-        if: ${{ matrix.php-versions == '7.4' }}
+        if: ${{ matrix.php-versions == '8.2' }}
         continue-on-error: true
         run: |
           ls -la
@@ -42,7 +42,7 @@ jobs:
           ls -la
       - name: SonarCloud Scan
         uses: SonarSource/sonarcloud-github-action@master
-        if: ${{ matrix.php-versions == '7.4' }}
+        if: ${{ matrix.php-versions == '8.2' }}
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # Needed to get PR information, if any
@@ -59,7 +59,7 @@ jobs:
         operating-system: [ ubuntu-latest ]
         php-versions: [ '7.4', '7.3', '8.2', '8.5' ]
     steps:
-      - uses: actions/checkout@v1
+      - uses: actions/checkout@v7
       - name: Setup PHP
         uses: shivammathur/setup-php@master
         with:

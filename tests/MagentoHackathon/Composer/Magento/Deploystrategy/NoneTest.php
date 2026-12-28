@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 namespace MagentoHackathon\Composer\Magento\Deploystrategy;
 
 use org\bovigo\vfs\vfsStream;
@@ -8,24 +11,11 @@ if (!defined('DS')) {
     define('DS', DIRECTORY_SEPARATOR);
 }
 
-class NoneTest extends TestCase
+final class NoneTest extends TestCase
 {
-    const URL_VFS_ROOT = 'vfsroot';
+    public const URL_VFS_ROOT = 'vfsroot';
 
-    /**
-     * @var string
-     */
-    protected $sourceDir;
-
-    /**
-     * @var string
-     */
-    protected $destDir;
-
-    /**
-     * @var \MagentoHackathon\Composer\Magento\Deploystrategy\None
-     */
-    protected $strategy;
+    private \MagentoHackathon\Composer\Magento\Deploystrategy\None $strategy;
 
     /**
      * @param string $input
@@ -39,51 +29,51 @@ class NoneTest extends TestCase
     protected function setUp(): void
     {
         vfsStream::setup(self::URL_VFS_ROOT);
-        $this->sourceDir = $this->getVfsUrl('sourceDir');
-        $this->destDir = $this->getVfsUrl('destDir');
-        $this->strategy = new None($this->sourceDir, $this->destDir);
+        $sourceDir = $this->getVfsUrl('sourceDir');
+        $destDir = $this->getVfsUrl('destDir');
+        $this->strategy = new None($sourceDir, $destDir);
     }
 
-    public function testCreate()
+    public function testCreate(): void
     {
         $src = 'test1';
         $dest = 'test2';
 
         //create the source directory
-        mkdir($this->getVfsUrl('sourceDir' . DS . $src), null, true);
+        mkdir($this->getVfsUrl('sourceDir' . DS . $src), 0777, true);
 
-        $this->assertTrue(is_dir($this->getVfsUrl('sourceDir' . DS . $src)));
-        $this->assertFalse(is_dir($this->getVfsUrl('destDir' . DS . $dest)));
+        self::assertDirectoryExists($this->getVfsUrl('sourceDir' . DS . $src));
+        self::assertDirectoryDoesNotExist($this->getVfsUrl('destDir' . DS . $dest));
 
         //run the none deploy strategy
         $this->strategy->create($src, $dest);
 
         //check that everything is still the same
-        $this->assertTrue(is_dir($this->getVfsUrl('sourceDir' . DS . $src)));
-        $this->assertFalse(is_dir($this->getVfsUrl('destDir' . DS . $dest)));
+        self::assertDirectoryExists($this->getVfsUrl('sourceDir' . DS . $src));
+        self::assertDirectoryDoesNotExist($this->getVfsUrl('destDir' . DS . $dest));
     }
 
-    public function testDeployedFilesIsEmpty()
+    public function testDeployedFilesIsEmpty(): void
     {
         $src = 'test1';
         $dest = 'test2';
 
         //create the source directory
-        mkdir($this->getVfsUrl('sourceDir' . DS . $src), null, true);
+        mkdir($this->getVfsUrl('sourceDir' . DS . $src), 0777, true);
 
-        $this->assertTrue(is_dir($this->getVfsUrl('sourceDir' . DS . $src)));
-        $this->assertFalse(is_dir($this->getVfsUrl('destDir' . DS . $dest)));
+        self::assertDirectoryExists($this->getVfsUrl('sourceDir' . DS . $src));
+        self::assertDirectoryDoesNotExist($this->getVfsUrl('destDir' . DS . $dest));
 
         //run the none deploy strategy
-        $this->strategy->create($src, $dest);
+        self::assertTrue($this->strategy->create($src, $dest));
 
         //check that everything is still the same
-        $this->assertTrue(is_dir($this->getVfsUrl('sourceDir' . DS . $src)));
-        $this->assertFalse(is_dir($this->getVfsUrl('destDir' . DS . $dest)));
+        self::assertDirectoryExists($this->getVfsUrl('sourceDir' . DS . $src));
+        self::assertDirectoryDoesNotExist($this->getVfsUrl('destDir' . DS . $dest));
 
-        $this->assertSame(
-            array(),
-            $this->strategy->getDeployedFiles()
+        self::assertSame(
+            [],
+            $this->strategy->getDeployedFiles(),
         );
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MagentoHackathon\Composer\Magento\Factory;
 
 use Composer\Package\Package;
@@ -12,72 +14,72 @@ use PHPUnit\Framework\TestCase;
  * @package MagentoHackathon\Composer\Magento\Parser
  * @author  Aydin Hassan <aydin@hotmail.co.uk>
  */
-class ParserFactoryTest extends TestCase
+final class ParserFactoryTest extends TestCase
 {
-    protected $root;
+    private $root;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         $this->root = vfsStream::setup('root');
     }
 
-    public function testMapParserIsReturnedIfMapOverwriteFound()
+    public function testMapParserIsReturnedIfMapOverwriteFound(): void
     {
         $package = new Package('module-package', '1.0.0', 'module-package');
-        $config = new ProjectConfig(array(
-            'magento-map-overwrite' => array('module-package' => array())
-        ), array());
+        $config = new ProjectConfig([
+            'magento-map-overwrite' => ['module-package' => []],
+        ], []);
         $factory = new ParserFactory($config);
         $instance = $factory->make($package, vfsStream::url('root'));
-        $this->assertInstanceOf('MagentoHackathon\Composer\Magento\Parser\MapParser', $instance);
+        self::assertInstanceOf(\MagentoHackathon\Composer\Magento\Parser\MapParser::class, $instance);
     }
 
-    public function testMapParserIsReturnIfModuleMapFound()
+    public function testMapParserIsReturnIfModuleMapFound(): void
     {
 
         $package = new Package('module-package', '1.0.0', 'module-package');
-        $package->setExtra(array('map' => array()));
+        $package->setExtra(['map' => []]);
 
-        $config = new ProjectConfig(array(), array());
+        $config = new ProjectConfig([], []);
         $factory = new ParserFactory($config);
         $instance = $factory->make($package, vfsStream::url('root'));
-        $this->assertInstanceOf('MagentoHackathon\Composer\Magento\Parser\MapParser', $instance);
+        self::assertInstanceOf(\MagentoHackathon\Composer\Magento\Parser\MapParser::class, $instance);
     }
 
-    public function testPackageXmlParserIsReturnedIfPackageXmlKeyIsFound()
+    public function testPackageXmlParserIsReturnedIfPackageXmlKeyIsFound(): void
     {
 
         vfsStream::newFile('Package.xml')->at($this->root);
         $package = new Package('module-package', '1.0.0', 'module-package');
-        $package->setExtra(array('package-xml' => 'Package.xml'));
+        $package->setExtra(['package-xml' => 'Package.xml']);
 
-        $config = new ProjectConfig(array(), array());
+        $config = new ProjectConfig([], []);
         $factory = new ParserFactory($config);
         $instance = $factory->make($package, vfsStream::url('root'));
-        $this->assertInstanceOf('MagentoHackathon\Composer\Magento\Parser\PackageXmlParser', $instance);
+        self::assertInstanceOf(\MagentoHackathon\Composer\Magento\Parser\PackageXmlParser::class, $instance);
     }
 
-    public function testModmanParserIsReturnedIfModmanFileIsFound()
+    public function testModmanParserIsReturnedIfModmanFileIsFound(): void
     {
 
         vfsStream::newFile('modman')->at($this->root);
         $package = new Package('module-package', '1.0.0', 'module-package');
 
-        $config = new ProjectConfig(array(), array());
+        $config = new ProjectConfig([], []);
         $factory = new ParserFactory($config);
         $instance = $factory->make($package, vfsStream::url('root'));
-        $this->assertInstanceOf('MagentoHackathon\Composer\Magento\Parser\ModmanParser', $instance);
+        self::assertInstanceOf(\MagentoHackathon\Composer\Magento\Parser\ModmanParser::class, $instance);
     }
 
-    public function testExceptionIsThrownIfNoParserConditionsAreMet()
+    public function testExceptionIsThrownIfNoParserConditionsAreMet(): void
     {
         $this->expectException(\ErrorException::class);
         $this->expectExceptionMessage('Unable to find deploy strategy for module: "module-package" no known mapping');
 
         $package = new Package('module-package', '1.0.0', 'module-package');
 
-        $config = new ProjectConfig(array(), array());
+        $config = new ProjectConfig([], []);
         $factory = new ParserFactory($config);
-        $instance = $factory->make($package, vfsStream::url('root'));
+        $factory->make($package, vfsStream::url('root'));
     }
 }

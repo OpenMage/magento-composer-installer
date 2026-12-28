@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MagentoHackathon\Composer\Magento\UnInstallStrategy;
 
 use Composer\Util\Filesystem;
@@ -10,18 +12,18 @@ use PHPUnit\Framework\TestCase;
  * Class UnInstallStrategyTest
  * @author Aydin Hassan <aydin@hotmail.co.uk>
  */
-class UnInstallStrategyTest extends TestCase
+final class UnInstallStrategyTest extends TestCase
 {
-    protected $testDirectory;
+    private ?string $testDirectory = null;
 
-    public function testUnInstall()
+    public function testUnInstall(): void
     {
-        $this->testDirectory    = sprintf('%s/%s', realpath(sys_get_temp_dir()), $this->getName());
+        $this->testDirectory    = sprintf('%s/%s', realpath(sys_get_temp_dir()), $this->name());
         $this->testDirectory    = str_replace('\\', '/', $this->testDirectory);
         $rootDir                = $this->testDirectory . '/root';
         mkdir($rootDir, 0777, true);
 
-        $strategy   = new UnInstallStrategy(new FileSystem, $rootDir);
+        $strategy   = new UnInstallStrategy(new FileSystem(), $rootDir);
 
         mkdir($rootDir . '/child1/secondlevelchild1', 0777, true);
         mkdir($rootDir . '/child2/secondlevelchild2', 0777, true);
@@ -42,21 +44,21 @@ class UnInstallStrategyTest extends TestCase
 
         $strategy->unInstall($files);
 
-        $this->assertFileExists($rootDir);
-        $this->assertFileDoesNotExist($rootDir . '/child1');
-        $this->assertFileDoesNotExist($rootDir . '/child2');
-        $this->assertFileDoesNotExist($rootDir . '/child3');
-        $this->assertFileDoesNotExist($rootDir . '/child4');
+        self::assertFileExists($rootDir);
+        self::assertFileDoesNotExist($rootDir . '/child1');
+        self::assertFileDoesNotExist($rootDir . '/child2');
+        self::assertFileDoesNotExist($rootDir . '/child3');
+        self::assertFileDoesNotExist($rootDir . '/child4');
     }
 
-    public function testUnInstallDoesNotRemoveOtherFiles()
+    public function testUnInstallDoesNotRemoveOtherFiles(): void
     {
-        $this->testDirectory    = sprintf('%s/%s', realpath(sys_get_temp_dir()), $this->getName());
+        $this->testDirectory    = sprintf('%s/%s', realpath(sys_get_temp_dir()), $this->name());
         $this->testDirectory    = str_replace('\\', '/', $this->testDirectory);
         $rootDir                = $this->testDirectory . '/root';
         mkdir($rootDir, 0777, true);
 
-        $strategy   = new UnInstallStrategy(new FileSystem, $rootDir);
+        $strategy   = new UnInstallStrategy(new FileSystem(), $rootDir);
 
         mkdir($rootDir . '/child1/secondlevelchild1', 0777, true);
         mkdir($rootDir . '/child2/secondlevelchild2', 0777, true);
@@ -78,45 +80,45 @@ class UnInstallStrategyTest extends TestCase
 
         $strategy->unInstall($files);
 
-        $this->assertFileExists($rootDir);
-        $this->assertFileDoesNotExist($rootDir . '/child1');
-        $this->assertFileDoesNotExist($rootDir . '/child2');
-        $this->assertFileDoesNotExist($rootDir . '/child3');
-        $this->assertFileDoesNotExist($rootDir . '/child4/secondlevelchild4/file4.txt');
-        $this->assertFileExists($rootDir . '/child4/secondlevelchild4/file5.txt');
+        self::assertFileExists($rootDir);
+        self::assertFileDoesNotExist($rootDir . '/child1');
+        self::assertFileDoesNotExist($rootDir . '/child2');
+        self::assertFileDoesNotExist($rootDir . '/child3');
+        self::assertFileDoesNotExist($rootDir . '/child4/secondlevelchild4/file4.txt');
+        self::assertFileExists($rootDir . '/child4/secondlevelchild4/file5.txt');
     }
 
-    public function testUnInstallDoesNotFollowSymlinks()
+    public function testUnInstallDoesNotFollowSymlinks(): void
     {
-        $this->testDirectory    = sprintf('%s/%s', realpath(sys_get_temp_dir()), $this->getName());
+        $this->testDirectory    = sprintf('%s/%s', realpath(sys_get_temp_dir()), $this->name());
         $this->testDirectory    = str_replace('\\', '/', $this->testDirectory);
         $rootDir                = $this->testDirectory . '/root';
         mkdir($rootDir, 0777, true);
 
-        $strategy   = new UnInstallStrategy(new FileSystem, $rootDir);
-        
+        $strategy   = new UnInstallStrategy(new FileSystem(), $rootDir);
+
         $symLinkDestination     = $this->testDirectory . '/symlink_dest_dir';
         $symLinkDestination     = str_replace('\\', '/', $symLinkDestination);
-        
+
         mkdir($symLinkDestination, 0777, true);
         mkdir($symLinkDestination . '/childfolder', 0777, true);
-        touch($symLinkDestination . '/childfile', 0777, true);
-        
+        touch($symLinkDestination . '/childfile');
+
         symlink($symLinkDestination, $rootDir . '/link');
 
         $strategy->unInstall(['/link']);
 
-        $this->assertFileExists($rootDir);
-        $this->assertFileDoesNotExist($rootDir . '/link');
+        self::assertFileExists($rootDir);
+        self::assertFileDoesNotExist($rootDir . '/link');
 
-        $this->assertFileExists($symLinkDestination);
-        $this->assertFileExists($symLinkDestination . '/childfolder');
-        $this->assertFileExists($symLinkDestination . '/childfile');
+        self::assertFileExists($symLinkDestination);
+        self::assertFileExists($symLinkDestination . '/childfolder');
+        self::assertFileExists($symLinkDestination . '/childfile');
     }
 
-    public function tearDown(): void
+    protected function tearDown(): void
     {
-        $fs = new Filesystem;
+        $fs = new Filesystem();
         $fs->remove($this->testDirectory);
     }
 }

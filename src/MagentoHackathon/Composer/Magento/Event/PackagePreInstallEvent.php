@@ -1,10 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MagentoHackathon\Composer\Magento\Event;
 
 use Composer\EventDispatcher\Event;
 use Composer\Package\PackageInterface;
-use MagentoHackathon\Composer\Magento\Deploy\Manager\Entry;
 
 /**
  * Class PackageDeployEvent
@@ -13,25 +14,12 @@ use MagentoHackathon\Composer\Magento\Deploy\Manager\Entry;
  */
 class PackagePreInstallEvent extends Event
 {
-    /**
-     * @var PackageInterface
-     */
-    protected $package;
-
-    /**
-     * @param string           $name
-     * @param PackageInterface $package
-     */
-    public function __construct($name, PackageInterface $package)
+    public function __construct(string $name, protected PackageInterface $package)
     {
         parent::__construct($name);
-        $this->package = $package;
     }
 
-    /**
-     * @return PackageInterface
-     */
-    public function getPackage()
+    public function getPackage(): PackageInterface
     {
         return $this->package;
     }

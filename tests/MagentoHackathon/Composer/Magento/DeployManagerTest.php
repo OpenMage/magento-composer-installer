@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MagentoHackathon\Composer\Magento;
 
 use MagentoHackathon\Composer\Magento\Deploy\Manager\Entry;
@@ -11,50 +13,47 @@ use PHPUnit\Framework\TestCase;
  * @package MagentoHackathon\Composer\Magento
  * @author  Aydin Hassan <aydin@hotmail.co.uk>
  */
-class DeployManagerTest extends TestCase
+final class DeployManagerTest extends TestCase
 {
-    /**
-     * @var DeployManager
-     */
-    protected $deployManager;
+    private \MagentoHackathon\Composer\Magento\DeployManager $deployManager;
 
     /**
-     * @var \MagentoHackathon\Composer\Magento\Event\EventManager
+     * @var \PHPUnit\Framework\MockObject\MockObject&\MagentoHackathon\Composer\Magento\Event\EventManager
      */
-    protected $eventManager;
+    private \PHPUnit\Framework\MockObject\MockObject $eventManager;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
-        $this->eventManager = $this->createMock('MagentoHackathon\Composer\Magento\Event\EventManager');
+        $this->eventManager = $this->createMock(\MagentoHackathon\Composer\Magento\Event\EventManager::class);
         $this->deployManager = new DeployManager($this->eventManager);
     }
 
-    public function testEventsAreFiredForEachPackageDeploy()
+    public function testEventsAreFiredForEachPackageDeploy(): void
     {
         $this->deployManager->addPackage($package1 = $this->createPackageEntry());
         $this->deployManager->addPackage($package2 = $this->createPackageEntry());
 
         $package1->getDeployStrategy()
-            ->expects($this->once())
+            ->expects(self::once())
             ->method('deploy');
 
         $package2->getDeployStrategy()
-            ->expects($this->once())
+            ->expects(self::once())
             ->method('deploy');
 
         $this->eventManager
-            ->expects($this->exactly(4))
+            ->expects(self::exactly(4))
             ->method('dispatch')
-            ->with($this->isInstanceOf('MagentoHackathon\Composer\Magento\Event\PackageDeployEvent'));
+            ->with(self::isInstanceOf(\MagentoHackathon\Composer\Magento\Event\PackageDeployEvent::class));
 
         $this->deployManager->doDeploy();
     }
 
-    public function createPackageEntry()
+    public function createPackageEntry(): \MagentoHackathon\Composer\Magento\Deploy\Manager\Entry
     {
-        $entry = new Entry;
-        $strategy = $this->getMockBuilder('MagentoHackathon\Composer\Magento\Deploystrategy\None')
-            ->setConstructorArgs(array('src', 'dest'))
+        $entry = new Entry();
+        $strategy = $this->getMockBuilder(\MagentoHackathon\Composer\Magento\Deploystrategy\None::class)
+            ->setConstructorArgs(['src', 'dest'])
             ->getMock();
         $entry->setDeployStrategy($strategy);
         return $entry;

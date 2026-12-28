@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MagentoHackathon\Composer\Magento\Factory;
 
 use Composer\Package\PackageInterface;
@@ -12,11 +14,5 @@ use MagentoHackathon\Composer\Magento\Parser\Parser;
  */
 interface ParserFactoryInterface
 {
-
-    /**
-     * @param PackageInterface $package
-     * @param string $sourceDir
-     * @return Parser
-     */
-    public function make(PackageInterface $package, $sourceDir);
+    public function make(PackageInterface $package, string $sourceDir): Parser;
 }

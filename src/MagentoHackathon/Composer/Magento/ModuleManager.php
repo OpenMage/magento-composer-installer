@@ -16,64 +16,23 @@ use MagentoHackathon\Composer\Magento\UnInstallStrategy\UnInstallStrategyInterfa
  * Class ModuleManager
  * @package MagentoHackathon\Composer\Magento
  * @author  Aydin Hassan <aydin@hotmail.co.uk>
+ * @see ModuleManagerTest
  */
 class ModuleManager
 {
-    /**
-     * @var InstalledPackageRepositoryInterface
-     */
-    protected $installedPackageRepository;
-
-    /**
-     * @var EventManager
-     */
-    protected $eventManager;
-
-    /**
-     * @var ProjectConfig
-     */
-    protected $config;
-
-    /**
-     * @var UnInstallStrategyInterface
-     */
-    protected $unInstallStrategy;
-
-    /**
-     * @var InstallStrategyFactory
-     */
-    protected $installStrategyFactory;
-
-    /**
-     * @param InstalledPackageRepositoryInterface $installedRepository
-     * @param EventManager $eventManager
-     * @param ProjectConfig $config
-     * @param UnInstallStrategyInterface $unInstallStrategy
-     * @param InstallStrategyFactory $installStrategyFactory
-     */
     public function __construct(
-        InstalledPackageRepositoryInterface $installedRepository,
-        EventManager $eventManager,
-        ProjectConfig $config,
-        UnInstallStrategyInterface $unInstallStrategy,
-        InstallStrategyFactory $installStrategyFactory
-    ) {
-        $this->installedPackageRepository = $installedRepository;
-        $this->eventManager = $eventManager;
-        $this->config = $config;
-        $this->unInstallStrategy = $unInstallStrategy;
-        $this->installStrategyFactory = $installStrategyFactory;
-    }
+        protected InstalledPackageRepositoryInterface $installedPackageRepository,
+        protected EventManager $eventManager,
+        protected ProjectConfig $config,
+        protected UnInstallStrategyInterface $unInstallStrategy,
+        protected InstallStrategyFactory $installStrategyFactory,
+    ) {}
 
-    /**
-     * @param array $currentComposerInstalledPackages
-     * @return array
-     */
-    public function updateInstalledPackages(array $currentComposerInstalledPackages)
+    public function updateInstalledPackages(array $currentComposerInstalledPackages): array
     {
         $packagesToRemove = $this->getRemoves(
             $currentComposerInstalledPackages,
-            $this->installedPackageRepository->findAll()
+            $this->installedPackageRepository->findAll(),
         );
 
         $packagesToInstall  = $this->getInstalls($currentComposerInstalledPackages);
@@ -81,37 +40,37 @@ class ModuleManager
         $this->doRemoves($packagesToRemove);
         $this->doInstalls($packagesToInstall);
 
-        return array(
+        return [
             $packagesToRemove,
-            $packagesToInstall
-        );
+            $packagesToInstall,
+        ];
     }
 
     /**
      * @param PackageInterface[] $packagesToInstall
      */
-    public function doInstalls(array $packagesToInstall)
+    public function doInstalls(array $packagesToInstall): void
     {
         foreach ($packagesToInstall as $install) {
             $installStrategy = $this->installStrategyFactory->make(
                 $install,
-                $this->getPackageSourceDirectory($install)
+                $this->getPackageSourceDirectory($install),
             );
 
             $deployEntry = new Entry();
             $deployEntry->setPackageName($install->getPrettyName());
             $deployEntry->setDeployStrategy($installStrategy);
             $this->eventManager->dispatch(
-                new PackageDeployEvent('pre-package-deploy', $deployEntry)
+                new PackageDeployEvent('pre-package-deploy', $deployEntry),
             );
             $files = $installStrategy->deploy()->getDeployedFiles();
             $this->eventManager->dispatch(
-                new PackageDeployEvent('post-package-deploy', $deployEntry)
+                new PackageDeployEvent('post-package-deploy', $deployEntry),
             );
             $this->installedPackageRepository->add(new InstalledPackage(
                 $install->getName(),
                 $this->createVersion($install),
-                $files
+                $files,
             ));
         }
     }
@@ -119,7 +78,7 @@ class ModuleManager
     /**
      * @param InstalledPackage[] $packagesToRemove
      */
-    public function doRemoves(array $packagesToRemove)
+    public function doRemoves(array $packagesToRemove): void
     {
         foreach ($packagesToRemove as $remove) {
             $this->eventManager->dispatch(new PackageUnInstallEvent('pre-package-uninstall', $remove));
@@ -134,30 +93,30 @@ class ModuleManager
      * @param InstalledPackage[] $magentoInstalledPackages
      * @return InstalledPackage[]
      */
-    public function getRemoves(array $currentComposerInstalledPackages, array $magentoInstalledPackages)
+    public function getRemoves(array $currentComposerInstalledPackages, array $magentoInstalledPackages): array
     {
         //make the package names as the array keys
         if (count($currentComposerInstalledPackages)) {
             $currentComposerInstalledPackages = array_combine(
                 array_map(
-                    function (PackageInterface $package) {
+                    function (PackageInterface $package): string {
                         return $package->getName();
                     },
-                    $currentComposerInstalledPackages
+                    $currentComposerInstalledPackages,
                 ),
-                $currentComposerInstalledPackages
+                $currentComposerInstalledPackages,
             );
         }
         return array_filter(
             $magentoInstalledPackages,
-            function (InstalledPackage $package) use ($currentComposerInstalledPackages) {
+            function (InstalledPackage $package) use ($currentComposerInstalledPackages): bool {
                 if (!isset($currentComposerInstalledPackages[$package->getName()])) {
                     return true;
                 }
 
                 $composerPackage = $currentComposerInstalledPackages[$package->getName()];
                 return $package->getVersion() !== $this->createVersion($composerPackage);
-            }
+            },
         );
     }
 
@@ -165,18 +124,18 @@ class ModuleManager
      * @param PackageInterface[] $currentComposerInstalledPackages
      * @return PackageInterface[]
      */
-    public function getInstalls(array $currentComposerInstalledPackages)
+    public function getInstalls(array $currentComposerInstalledPackages): array
     {
         $repo = $this->installedPackageRepository;
-        $packages = array_filter($currentComposerInstalledPackages, function (PackageInterface $package) use ($repo) {
+        $packages = array_filter($currentComposerInstalledPackages, function (PackageInterface $package) use ($repo): bool {
             return !$repo->has($package->getName(), $this->createVersion($package));
         });
 
         $config = $this->config;
-        usort($packages, function (PackageInterface $aObject, PackageInterface $bObject) use ($config) {
+        usort($packages, function (PackageInterface $aObject, PackageInterface $bObject) use ($config): int {
             $a = $config->getModuleSpecificSortValue($aObject->getName());
             $b = $config->getModuleSpecificSortValue($bObject->getName());
-            if ($a == $b) {
+            if ($a === $b) {
                 return strcmp($aObject->getName(), $bObject->getName());
                 /**
                  * still changes sort order and breaks a test, so for now strcmp as workaround
@@ -190,26 +149,20 @@ class ModuleManager
         return $packages;
     }
 
-    /**
-     * @param PackageInterface $package
-     * @return string
-     */
-    private function getPackageSourceDirectory(PackageInterface $package)
+    private function getPackageSourceDirectory(PackageInterface $package): string
     {
         if ($package instanceof RootPackage) {
-            $path = sprintf("%s/..", $this->config->getVendorDir());
+            $path = sprintf('%s/..', $this->config->getVendorDir());
         } else {
-            $path = sprintf("%s/%s", $this->config->getVendorDir(), $package->getPrettyName());
+            $path = sprintf('%s/%s', $this->config->getVendorDir(), $package->getPrettyName());
         }
 
         $targetDir = $package->getTargetDir();
 
         if ($targetDir) {
-            $path = sprintf("%s/%s", $path, $targetDir);
+            $path = sprintf('%s/%s', $path, $targetDir);
         }
-
-        $path = realpath($path);
-        return $path;
+        return (string) realpath($path);
     }
 
     /**
@@ -217,12 +170,8 @@ class ModuleManager
      * packages report a version of 9999999-dev. We need a unique version
      * so we can detect changes. here we use the source reference which
      * in the case of git is the commit hash
-     *
-     * @param PackageInterface $package
-     *
-     * @return string
      */
-    private function createVersion(PackageInterface $package)
+    private function createVersion(PackageInterface $package): string
     {
         $version = $package->getVersion();
 

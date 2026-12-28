@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MagentoHackathon\Composer\Magento\Parser;
 
 /**
@@ -18,8 +20,7 @@ interface Parser
      *     ...
      * )
      *
-     * @return array
      * @throws \ErrorException
      */
-    public function getMappings();
+    public function getMappings(): array;
 }

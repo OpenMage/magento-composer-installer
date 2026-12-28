@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MagentoHackathon\Composer\Magento;
 
 use MagentoHackathon\Composer\Magento\Deploy\Manager\Entry;
@@ -13,28 +15,23 @@ use PHPUnit\Framework\TestCase;
  * @package MagentoHackathon\Composer\Magento
  * @author  Aydin Hassan <aydin@hotmail.co.uk>
  */
-class GitIgnoreListenerTest extends TestCase
+final class GitIgnoreListenerTest extends TestCase
 {
-    /**
-     * @var GitIgnoreListener
-     */
-    protected $listener;
+    private \MagentoHackathon\Composer\Magento\GitIgnoreListener $listener;
 
     /**
-     * @var GitIgnore
+     * @var \PHPUnit\Framework\MockObject\MockObject&\MagentoHackathon\Composer\Magento\GitIgnore
      */
-    protected $gitIgnore;
+    private \PHPUnit\Framework\MockObject\MockObject $gitIgnore;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
-        $this->gitIgnore = $this->getMockBuilder('MagentoHackathon\Composer\Magento\GitIgnore')
-            ->disableOriginalConstructor()
-            ->getMock();
+        $this->gitIgnore = $this->createMock(\MagentoHackathon\Composer\Magento\GitIgnore::class);
 
         $this->listener = new GitIgnoreListener($this->gitIgnore);
     }
 
-    public function testAddNewInstalledFilesUpdatesGitIgnoreEntries()
+    public function testAddNewInstalledFilesUpdatesGitIgnoreEntries(): void
     {
         $strategy = new Symlink('src', 'dest');
         $strategy->addDeployedFile('file1.txt');
@@ -48,24 +45,24 @@ class GitIgnoreListenerTest extends TestCase
         $e = new PackageDeployEvent('post-deploy-event', $entry);
 
         $this->gitIgnore
-            ->expects($this->once())
+            ->expects(self::once())
             ->method('addMultipleEntries')
             ->with(['file1.txt', 'file2.txt', 'folder1/file3.txt']);
 
         $this->gitIgnore
-            ->expects($this->once())
+            ->expects(self::once())
             ->method('write');
 
         $this->listener->addNewInstalledFiles($e);
     }
 
-    public function testRemoveInstalledFilesUpdatesGitIgnoreEntries()
+    public function testRemoveInstalledFilesUpdatesGitIgnoreEntries(): void
     {
         $package = new InstalledPackage('1.0.0', '1.0.0', ['file1.txt', 'file2.txt']);
         $e = new PackageUnInstallEvent('post-package-uninstall', $package);
 
         $this->gitIgnore
-            ->expects($this->once())
+            ->expects(self::once())
             ->method('removeMultipleEntries')
             ->with(['file1.txt', 'file2.txt']);
 

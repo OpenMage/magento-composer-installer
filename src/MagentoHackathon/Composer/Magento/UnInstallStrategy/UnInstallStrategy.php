@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MagentoHackathon\Composer\Magento\UnInstallStrategy;
 
 use Composer\Util\Filesystem;
@@ -8,38 +10,22 @@ use Composer\Util\Filesystem;
  * Class UnInstallStrategy
  * @package MagentoHackathon\Composer\Magento\UnInstallStrategy
  * @author  Aydin Hassan <aydin@hotmail.co.uk>
+ * @see UnInstallStrategyTest
  */
 class UnInstallStrategy implements UnInstallStrategyInterface
 {
-
-    /**
-     * @var Filesystem
-     */
-    protected $fileSystem;
-
     /**
      * The root dir for uninstalling from. Should be project root.
-     *
-     * @var string
      */
-    protected $rootDir;
-
-    /**
-     * @param Filesystem $fileSystem
-     * @param string     $rootDir
-     */
-    public function __construct(Filesystem $fileSystem, $rootDir)
-    {
-        $this->fileSystem   = $fileSystem;
-        $this->rootDir      = $rootDir;
-    }
+    public function __construct(
+        protected Filesystem $fileSystem,
+        protected string $rootDir,
+    ) {}
 
     /**
      * UnInstall the extension given the list of install files
-     *
-     * @param array $files
      */
-    public function unInstall(array $files)
+    public function unInstall(array $files): void
     {
         foreach ($files as $file) {
             $file = $this->rootDir . $file;
@@ -54,8 +40,10 @@ class UnInstallStrategy implements UnInstallStrategyInterface
             */
 
             if (is_link($file)) {
-                if (strtoupper(substr(PHP_OS, 0, 3)) == 'WIN') {
-                    @unlink($file) || @rmdir($file);
+                if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
+                    if (!@unlink($file)) {
+                        @rmdir($file);
+                    }
                 } else {
                     $this->fileSystem->unlink($file);
                 }

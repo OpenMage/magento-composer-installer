@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MagentoHackathon\Composer\Magento\Repository;
 
 use MagentoHackathon\Composer\Magento\InstalledPackage;
@@ -16,28 +18,13 @@ interface InstalledPackageRepositoryInterface
      *
      * @return InstalledPackage[]
      */
-    public function findAll();
+    public function findAll(): array;
 
-    /**
-     * @param string $packageName
-     * @return InstalledPackage|null
-     */
-    public function findByPackageName($packageName);
+    public function findByPackageName(string $packageName): ?InstalledPackage;
 
-    /**
-     * @param InstalledPackage $package
-     */
-    public function remove(InstalledPackage $package);
+    public function remove(InstalledPackage $package): void;
 
-    /**
-     * @param InstalledPackage $package
-     */
-    public function add(InstalledPackage $package);
+    public function add(InstalledPackage $package): void;
 
-    /**
-     * @param string $packageName
-     * @param string $version
-     * @return bool
-     */
-    public function has($packageName, $version = null);
+    public function has(string $packageName, ?string $version = null): bool;
 }

@@ -1,0 +1,56 @@
+<?xml version="1.0"?>
+<phpmd-baseline>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="src/MagentoHackathon/Composer/Helper.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="src/MagentoHackathon/Composer/Helper.php"/>
+  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="src/MagentoHackathon/Composer/Magento/DeployManager.php"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="src/MagentoHackathon/Composer/Magento/Deploystrategy/Copy.php" method="createDelegate"/>
+  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="src/MagentoHackathon/Composer/Magento/Deploystrategy/Copy.php" method="createDelegate"/>
+  <violation rule="PHPMD\Rule\Design\LongMethod" file="src/MagentoHackathon/Composer/Magento/Deploystrategy/Copy.php" method="createDelegate"/>
+  <violation rule="PHPMD\Rule\CleanCode\MissingImport" file="src/MagentoHackathon/Composer/Magento/Deploystrategy/Copy.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="src/MagentoHackathon/Composer/Magento/Deploystrategy/Copy.php"/>
+  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="src/MagentoHackathon/Composer/Magento/Deploystrategy/DeploystrategyAbstract.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="src/MagentoHackathon/Composer/Magento/Deploystrategy/DeploystrategyAbstract.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="src/MagentoHackathon/Composer/Magento/Deploystrategy/DeploystrategyAbstract.php" method="rmEmptyDirsRecursive"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="src/MagentoHackathon/Composer/Magento/Deploystrategy/Link.php" method="createDelegate"/>
+  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="src/MagentoHackathon/Composer/Magento/Deploystrategy/Link.php" method="createDelegate"/>
+  <violation rule="PHPMD\Rule\CleanCode\MissingImport" file="src/MagentoHackathon/Composer/Magento/Deploystrategy/Link.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="src/MagentoHackathon/Composer/Magento/Deploystrategy/Link.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="src/MagentoHackathon/Composer/Magento/Deploystrategy/Move.php"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="src/MagentoHackathon/Composer/Magento/Deploystrategy/Symlink.php" method="createDelegate"/>
+  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="src/MagentoHackathon/Composer/Magento/Deploystrategy/Symlink.php" method="createDelegate"/>
+  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="src/MagentoHackathon/Composer/Magento/Deploystrategy/Symlink.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="src/MagentoHackathon/Composer/Magento/Deploystrategy/Symlink.php"/>
+  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="src/MagentoHackathon/Composer/Magento/Deploystrategy/Symlink.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="src/MagentoHackathon/Composer/Magento/Event/EventManager.php"/>
+  <violation rule="PHPMD\Rule\Naming\LongVariable" file="src/MagentoHackathon/Composer/Magento/Factory/DeploystrategyFactory.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="src/MagentoHackathon/Composer/Magento/Factory/DeploystrategyFactory.php"/>
+  <violation rule="PHPMD\Rule\Naming\LongVariable" file="src/MagentoHackathon/Composer/Magento/Factory/EntryFactory.php"/>
+  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="src/MagentoHackathon/Composer/Magento/Factory/InstallStrategyFactory.php"/>
+  <violation rule="PHPMD\Rule\Naming\LongVariable" file="src/MagentoHackathon/Composer/Magento/Factory/ParserFactory.php"/>
+  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="src/MagentoHackathon/Composer/Magento/GitIgnoreListener.php"/>
+  <violation rule="PHPMD\Rule\Naming\LongVariable" file="src/MagentoHackathon/Composer/Magento/ModuleManager.php"/>
+  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="src/MagentoHackathon/Composer/Magento/ModuleManager.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="src/MagentoHackathon/Composer/Magento/ModuleManager.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="src/MagentoHackathon/Composer/Magento/Parser/ModmanParser.php"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="src/MagentoHackathon/Composer/Magento/Parser/PackageXmlParser.php" method="parseMappings"/>
+  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="src/MagentoHackathon/Composer/Magento/Parser/PackageXmlParser.php"/>
+  <violation rule="PHPMD\Rule\Naming\LongVariable" file="src/MagentoHackathon/Composer/Magento/Parser/PathTranslationParser.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="src/MagentoHackathon/Composer/Magento/Patcher/Bootstrap.php"/>
+  <violation rule="PHPMD\Rule\Naming\LongVariable" file="src/MagentoHackathon/Composer/Magento/Patcher/Bootstrap.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="src/MagentoHackathon/Composer/Magento/Plugin.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="src/MagentoHackathon/Composer/Magento/Plugin.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="src/MagentoHackathon/Composer/Magento/Plugin.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\MissingImport" file="src/MagentoHackathon/Composer/Magento/Plugin.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\IfStatementAssignment" file="src/MagentoHackathon/Composer/Magento/Plugin.php" method="deployLibraries"/>
+  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="src/MagentoHackathon/Composer/Magento/Plugin.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="src/MagentoHackathon/Composer/Magento/Plugin.php"/>
+  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="src/MagentoHackathon/Composer/Magento/ProjectConfig.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\IfStatementAssignment" file="src/MagentoHackathon/Composer/Magento/ProjectConfig.php" method="__construct"/>
+  <violation rule="PHPMD\Rule\Naming\LongVariable" file="src/MagentoHackathon/Composer/Magento/ProjectConfig.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="src/MagentoHackathon/Composer/Magento/ProjectConfig.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="src/MagentoHackathon/Composer/Magento/ProjectConfig.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="src/MagentoHackathon/Composer/Magento/ProjectConfig.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\MissingImport" file="src/MagentoHackathon/Composer/Magento/Repository/InstalledPackageFileSystemRepository.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="src/MagentoHackathon/Composer/Magento/UnInstallStrategy/UnInstallStrategy.php" method="unInstall"/>
+  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="src/MagentoHackathon/Composer/Magento/UnInstallStrategy/UnInstallStrategy.php"/>
+</phpmd-baseline>

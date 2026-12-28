@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Magento
  *
@@ -26,20 +27,20 @@
 
 define('DS', DIRECTORY_SEPARATOR);
 define('PS', PATH_SEPARATOR);
-define('BP', dirname(dirname(__FILE__)));
+define('BP', dirname(__FILE__, 2));
 
 Mage::register('original_include_path', get_include_path());
 
 if (defined('COMPILER_INCLUDE_PATH')) {
     $appPath = COMPILER_INCLUDE_PATH;
     set_include_path($appPath . PS . Mage::registry('original_include_path'));
-    include_once COMPILER_INCLUDE_PATH . DS . "Mage_Core_functions.php";
-    include_once COMPILER_INCLUDE_PATH . DS . "Varien_Autoload.php";
+    include_once COMPILER_INCLUDE_PATH . DS . 'Mage_Core_functions.php';
+    include_once COMPILER_INCLUDE_PATH . DS . 'Varien_Autoload.php';
 } else {
     /**
      * Set include path
      */
-    $paths = array();
+    $paths = [];
     $paths[] = BP . DS . 'app' . DS . 'code' . DS . 'local';
     $paths[] = BP . DS . 'app' . DS . 'code' . DS . 'community';
     $paths[] = BP . DS . 'app' . DS . 'code' . DS . 'core';
@@ -47,8 +48,8 @@ if (defined('COMPILER_INCLUDE_PATH')) {
 
     $appPath = implode(PS, $paths);
     set_include_path($appPath . PS . Mage::registry('original_include_path'));
-    include_once "Mage/Core/functions.php";
-    include_once "Varien/Autoload.php";
+    include_once __DIR__ . '/Mage/Core/functions.php';
+    include_once __DIR__ . '/Varien/Autoload.php';
 }
 
 Varien_Autoload::register();
@@ -62,59 +63,53 @@ final class Mage
 {
     /**
      * Registry collection
-     *
-     * @var array
      */
-    static private $_registry                   = array();
+    private static array $_registry                   = [];
 
     /**
      * Application root absolute path
-     *
-     * @var string
      */
-    static private $_appRoot;
+    private static ?string $_appRoot = null;
 
     /**
      * Application model
      *
      * @var Mage_Core_Model_App
      */
-    static private $_app;
+    private static ?\Mage_Core_Model_App $_app = null;
 
     /**
      * Config Model
      *
      * @var Mage_Core_Model_Config
      */
-    static private $_config;
+    private static ?\Mage_Core_Model_Config $_config = null;
 
     /**
      * Event Collection Object
      *
      * @var Varien_Event_Collection
      */
-    static private $_events;
+    private static ?\Varien_Event_Collection $_events = null;
 
     /**
      * Object cache instance
      *
      * @var Varien_Object_Cache
      */
-    static private $_objects;
+    private static ?\Varien_Object_Cache $_objects = null;
 
     /**
      * Is downloader flag
      *
      * @var bool
      */
-    static private $_isDownloader               = false;
+    private static $_isDownloader               = false;
 
     /**
      * Is developer mode flag
-     *
-     * @var bool
      */
-    static private $_isDeveloperMode            = false;
+    private static bool $_isDeveloperMode            = false;
 
     /**
      * Is allow throw Exception about headers already sent
@@ -125,18 +120,16 @@ final class Mage
 
     /**
      * Is installed flag
-     *
-     * @var bool
      */
-    static private $_isInstalled;
+    private static ?bool $_isInstalled = null;
 
     /**
      * Magento edition constants
      */
-    const EDITION_COMMUNITY    = 'Community';
-    const EDITION_ENTERPRISE   = 'Enterprise';
-    const EDITION_PROFESSIONAL = 'Professional';
-    const EDITION_GO           = 'Go';
+    public const EDITION_COMMUNITY    = 'Community';
+    public const EDITION_ENTERPRISE   = 'Enterprise';
+    public const EDITION_PROFESSIONAL = 'Professional';
+    public const EDITION_GO           = 'Go';
 
     /**
      * Current Magento edition.
@@ -144,37 +137,33 @@ final class Mage
      * @var string
      * @static
      */
-    static private $_currentEdition = self::EDITION_COMMUNITY;
+    private static $_currentEdition = self::EDITION_COMMUNITY;
 
     /**
      * Gets the current Magento version string
      * @link http://www.magentocommerce.com/blog/new-community-edition-release-process/
-     *
-     * @return string
      */
-    public static function getVersion()
+    public static function getVersion(): string
     {
         $i = self::getVersionInfo();
-        return trim("{$i['major']}.{$i['minor']}.{$i['revision']}" . ($i['patch'] != '' ? ".{$i['patch']}" : "")
+        return trim("{$i['major']}.{$i['minor']}.{$i['revision']}" . ($i['patch'] != '' ? ".{$i['patch']}" : '')
                         . "-{$i['stability']}{$i['number']}", '.-');
     }
 
     /**
      * Gets the detailed Magento version information
      * @link http://www.magentocommerce.com/blog/new-community-edition-release-process/
-     *
-     * @return array
      */
-    public static function getVersionInfo()
+    public static function getVersionInfo(): array
     {
-        return array(
+        return [
             'major'     => '1',
             'minor'     => '9',
             'revision'  => '1',
             'patch'     => '0',
             'stability' => '',
             'number'    => '',
-        );
+        ];
     }
 
     /**
@@ -185,16 +174,16 @@ final class Mage
      */
     public static function getEdition()
     {
-       return self::$_currentEdition;
+        return self::$_currentEdition;
     }
 
     /**
      * Set all my static data to defaults
      *
      */
-    public static function reset()
+    public static function reset(): void
     {
-        self::$_registry        = array();
+        self::$_registry        = [];
         self::$_appRoot         = null;
         self::$_app             = null;
         self::$_config          = null;
@@ -214,13 +203,13 @@ final class Mage
      * @param bool $graceful
      * @throws Mage_Core_Exception
      */
-    public static function register($key, $value, $graceful = false)
+    public static function register($key, $value, $graceful = false): void
     {
         if (isset(self::$_registry[$key])) {
             if ($graceful) {
                 return;
             }
-            self::throwException('Mage registry key "'.$key.'" already exists');
+            self::throwException('Mage registry key "' . $key . '" already exists');
         }
         self::$_registry[$key] = $value;
     }
@@ -230,7 +219,7 @@ final class Mage
      *
      * @param string $key
      */
-    public static function unregister($key)
+    public static function unregister($key): void
     {
         if (isset(self::$_registry[$key])) {
             if (is_object(self::$_registry[$key]) && (method_exists(self::$_registry[$key], '__destruct'))) {
@@ -248,10 +237,7 @@ final class Mage
      */
     public static function registry($key)
     {
-        if (isset(self::$_registry[$key])) {
-            return self::$_registry[$key];
-        }
-        return null;
+        return self::$_registry[$key] ?? null;
     }
 
     /**
@@ -260,7 +246,7 @@ final class Mage
      * @param string $appRoot
      * @throws Mage_Core_Exception
      */
-    public static function setRoot($appRoot = '')
+    public static function setRoot($appRoot = ''): void
     {
         if (self::$_appRoot) {
             return ;
@@ -268,12 +254,12 @@ final class Mage
 
         if ('' === $appRoot) {
             // automagically find application root by dirname of Mage.php
-            $appRoot = dirname(__FILE__);
+            $appRoot = __DIR__;
         }
 
         $appRoot = realpath($appRoot);
 
-        if (is_dir($appRoot) and is_readable($appRoot)) {
+        if (is_dir($appRoot) && is_readable($appRoot)) {
             self::$_appRoot = $appRoot;
         } else {
             self::throwException($appRoot . ' is not a directory or not readable by this user');
@@ -285,7 +271,7 @@ final class Mage
      *
      * @return string
      */
-    public static function getRoot()
+    public static function getRoot(): ?string
     {
         return self::$_appRoot;
     }
@@ -295,7 +281,7 @@ final class Mage
      *
      * @return Varien_Event_Collection $collection
      */
-    public static function getEvents()
+    public static function getEvents(): ?\Varien_Event_Collection
     {
         return self::$_events;
     }
@@ -308,14 +294,13 @@ final class Mage
      */
     public static function objects($key = null)
     {
-        if (!self::$_objects) {
-            self::$_objects = new Varien_Object_Cache;
+        if (!self::$_objects instanceof \Varien_Object_Cache) {
+            self::$_objects = new Varien_Object_Cache();
         }
         if (is_null($key)) {
             return self::$_objects;
-        } else {
-            return self::$_objects->load($key);
         }
+        return self::$_objects->load($key);
     }
 
     /**
@@ -358,16 +343,11 @@ final class Mage
      *
      * @param string $path
      * @param mixed $store
-     * @return bool
      */
-    public static function getStoreConfigFlag($path, $store = null)
+    public static function getStoreConfigFlag($path, $store = null): bool
     {
         $flag = strtolower(self::getStoreConfig($path, $store));
-        if (!empty($flag) && 'false' !== $flag) {
-            return true;
-        } else {
-            return false;
-        }
+        return !empty($flag) && 'false' !== $flag;
     }
 
     /**
@@ -389,7 +369,7 @@ final class Mage
      * @param   array $params
      * @return  string
      */
-    public static function getUrl($route = '', $params = array())
+    public static function getUrl($route = '', $params = [])
     {
         return self::getModel('core/url')->getUrl($route, $params);
     }
@@ -409,7 +389,7 @@ final class Mage
      *
      * @return Mage_Core_Model_Config
      */
-    public static function getConfig()
+    public static function getConfig(): ?\Mage_Core_Model_Config
     {
         return self::$_config;
     }
@@ -422,7 +402,7 @@ final class Mage
      * @param array $arguments
      * @param string $observerName
      */
-    public static function addObserver($eventName, $callback, $data = array(), $observerName = '', $observerClass = '')
+    public static function addObserver($eventName, $callback, $data = [], $observerName = '', $observerClass = '')
     {
         if ($observerClass == '') {
             $observerClass = 'Varien_Event_Observer';
@@ -439,14 +419,13 @@ final class Mage
      * and multiple observers matching event name pattern
      *
      * @param string $name
-     * @param array $data
      * @return Mage_Core_Model_App
      */
-    public static function dispatchEvent($name, array $data = array())
+    public static function dispatchEvent($name, array $data = [])
     {
-        Varien_Profiler::start('DISPATCH EVENT:'.$name);
+        Varien_Profiler::start('DISPATCH EVENT:' . $name);
         $result = self::app()->dispatchEvent($name, $data);
-        Varien_Profiler::stop('DISPATCH EVENT:'.$name);
+        Varien_Profiler::stop('DISPATCH EVENT:' . $name);
         return $result;
     }
 
@@ -458,7 +437,7 @@ final class Mage
      * @param   array|object $arguments
      * @return  Mage_Core_Model_Abstract|false
      */
-    public static function getModel($modelClass = '', $arguments = array())
+    public static function getModel($modelClass = '', $arguments = [])
     {
         return self::getConfig()->getModelInstance($modelClass, $arguments);
     }
@@ -467,12 +446,11 @@ final class Mage
      * Retrieve model object singleton
      *
      * @param   string $modelClass
-     * @param   array $arguments
      * @return  Mage_Core_Model_Abstract
      */
-    public static function getSingleton($modelClass='', array $arguments=array())
+    public static function getSingleton($modelClass = '', array $arguments = [])
     {
-        $registryKey = '_singleton/'.$modelClass;
+        $registryKey = '_singleton/' . $modelClass;
         if (!self::registry($registryKey)) {
             self::register($registryKey, self::getModel($modelClass, $arguments));
         }
@@ -486,7 +464,7 @@ final class Mage
      * @param   array $arguments
      * @return  Object
      */
-    public static function getResourceModel($modelClass, $arguments = array())
+    public static function getResourceModel($modelClass, $arguments = [])
     {
         return self::getConfig()->getResourceModelInstance($modelClass, $arguments);
     }
@@ -497,10 +475,9 @@ final class Mage
      * @param string $class
      * @param Mage_Core_Controller_Request_Http $request
      * @param Mage_Core_Controller_Response_Http $response
-     * @param array $invokeArgs
      * @return Mage_Core_Controller_Front_Action
      */
-    public static function getControllerInstance($class, $request, $response, array $invokeArgs = array())
+    public static function getControllerInstance($class, $request, $response, array $invokeArgs = [])
     {
         return new $class($request, $response, $invokeArgs);
     }
@@ -509,12 +486,11 @@ final class Mage
      * Retrieve resource vodel object singleton
      *
      * @param   string $modelClass
-     * @param   array $arguments
      * @return  object
      */
-    public static function getResourceSingleton($modelClass = '', array $arguments = array())
+    public static function getResourceSingleton($modelClass = '', array $arguments = [])
     {
-        $registryKey = '_resource_singleton/'.$modelClass;
+        $registryKey = '_resource_singleton/' . $modelClass;
         if (!self::registry($registryKey)) {
             self::register($registryKey, self::getResourceModel($modelClass, $arguments));
         }
@@ -544,7 +520,7 @@ final class Mage
         $registryKey = '_helper/' . $name;
         if (!self::registry($registryKey)) {
             $helperClass = self::getConfig()->getHelperClassName($name);
-            self::register($registryKey, new $helperClass);
+            self::register($registryKey, new $helperClass());
         }
         return self::registry($registryKey);
     }
@@ -587,7 +563,7 @@ final class Mage
      * @param string $messageStorage
      * @throws Mage_Core_Exception
      */
-    public static function throwException($message, $messageStorage = null)
+    public static function throwException($message, $messageStorage = null): void
     {
         if ($messageStorage && ($storage = self::getSingleton($messageStorage))) {
             $storage->addError($message);
@@ -603,9 +579,9 @@ final class Mage
      * @param string|array $options
      * @return Mage_Core_Model_App
      */
-    public static function app($code = '', $type = 'store', $options = array())
+    public static function app($code = '', $type = 'store', $options = []): ?\Mage_Core_Model_App
     {
-        if (null === self::$_app) {
+        if (!self::$_app instanceof \Mage_Core_Model_App) {
             self::$_app = new Mage_Core_Model_App();
             self::setRoot();
             self::$_events = new Varien_Event_Collection();
@@ -627,7 +603,7 @@ final class Mage
      * @param array $options
      * @param string|array $modules
      */
-    public static function init($code = '', $type = 'store', $options = array(), $modules = array())
+    public static function init($code = '', $type = 'store', $options = [], $modules = []): void
     {
         try {
             self::setRoot();
@@ -659,7 +635,7 @@ final class Mage
      * @param string $type
      * @param string|array $options
      */
-    public static function run($code = '', $type = 'store', $options = array())
+    public static function run($code = '', $type = 'store', $options = []): void
     {
         try {
             Varien_Profiler::start('mage');
@@ -677,11 +653,11 @@ final class Mage
             self::$_events = new Varien_Event_Collection();
             self::_setIsInstalled($options);
             self::_setConfigModel($options);
-            self::$_app->run(array(
+            self::$_app->run([
                 'scope_code' => $code,
                 'scope_type' => $type,
                 'options'    => $options,
-            ));
+            ]);
             Varien_Profiler::stop('mage');
         } catch (Mage_Core_Model_Session_Exception $e) {
             header('Location: ' . self::getBaseUrl());
@@ -695,7 +671,7 @@ final class Mage
                 exit();
             }
             try {
-                self::dispatchEvent('mage_run_exception', array('exception' => $e));
+                self::dispatchEvent('mage_run_exception', ['exception' => $e]);
                 if (!headers_sent() && self::isInstalled()) {
                     header('Location:' . self::getUrl('install'));
                 } else {
@@ -709,10 +685,8 @@ final class Mage
 
     /**
      * Set application isInstalled flag based on given options
-     *
-     * @param array $options
      */
-    protected static function _setIsInstalled($options = array())
+    private static function _setIsInstalled(array $options = []): void
     {
         if (isset($options['is_installed']) && $options['is_installed']) {
             self::$_isInstalled = true;
@@ -721,10 +695,8 @@ final class Mage
 
     /**
      * Set application Config model
-     *
-     * @param array $options
      */
-    protected static function _setConfigModel($options = array())
+    private static function _setConfigModel(array $options = []): void
     {
         if (isset($options['config_model']) && class_exists($options['config_model'])) {
             $alternativeConfigModelName = $options['config_model'];
@@ -745,15 +717,14 @@ final class Mage
      * Retrieve application installation flag
      *
      * @param string|array $options
-     * @return bool
      */
-    public static function isInstalled($options = array())
+    public static function isInstalled($options = []): bool
     {
         if (self::$_isInstalled === null) {
             self::setRoot();
 
             if (is_string($options)) {
-                $options = array('etc_dir' => $options);
+                $options = ['etc_dir' => $options];
             }
             $etcDir = self::getRoot() . DS . 'etc';
             if (!empty($options['etc_dir'])) {
@@ -766,7 +737,7 @@ final class Mage
             if (is_readable($localConfigFile)) {
                 $localConfig = simplexml_load_file($localConfigFile);
                 date_default_timezone_set('UTC');
-                if (($date = $localConfig->global->install->date) && strtotime($date)) {
+                if (($date = $localConfig->global->install->date) && \Carbon\Carbon::parse($date)->getTimestamp()) {
                     self::$_isInstalled = true;
                 }
             }
@@ -782,9 +753,9 @@ final class Mage
      * @param string $file
      * @param bool $forceLog
      */
-    public static function log($message, $level = null, $file = '', $forceLog = false)
+    public static function log($message, $level = null, $file = '', $forceLog = false): void
     {
-        if (!self::getConfig()) {
+        if (!self::getConfig() instanceof \Mage_Core_Model_Config) {
             return;
         }
 
@@ -793,8 +764,7 @@ final class Mage
             if (empty($file)) {
                 $file = self::getStoreConfig('dev/log/file');
             }
-        }
-        catch (Exception $e) {
+        } catch (Exception) {
             $logActive = true;
         }
 
@@ -802,9 +772,9 @@ final class Mage
             return;
         }
 
-        static $loggers = array();
+        static $loggers = [];
 
-        $level  = is_null($level) ? Zend_Log::DEBUG : $level;
+        $level ??= Zend_Log::DEBUG;
         $file = empty($file) ? 'system.log' : $file;
 
         try {
@@ -824,11 +794,10 @@ final class Mage
 
                 $format = '%timestamp% %priorityName% (%priority%): %message%' . PHP_EOL;
                 $formatter = new Zend_Log_Formatter_Simple($format);
-                $writerModel = (string)self::getConfig()->getNode('global/log/core/writer_model');
-                if (!self::$_app || !$writerModel) {
+                $writerModel = (string) self::getConfig()->getNode('global/log/core/writer_model');
+                if (!self::$_app instanceof \Mage_Core_Model_App || !$writerModel) {
                     $writer = new Zend_Log_Writer_Stream($logFile);
-                }
-                else {
+                } else {
                     $writer = new $writerModel($logFile);
                 }
                 $writer->setFormatter($formatter);
@@ -840,19 +809,16 @@ final class Mage
             }
 
             $loggers[$file]->log($message, $level);
-        }
-        catch (Exception $e) {
+        } catch (Exception) {
         }
     }
 
     /**
      * Write exception to log
-     *
-     * @param Exception $e
      */
-    public static function logException(Exception $e)
+    public static function logException(Exception $e): void
     {
-        if (!self::getConfig()) {
+        if (!self::getConfig() instanceof \Mage_Core_Model_Config) {
             return;
         }
         $file = self::getStoreConfig('dev/log/exception_file');
@@ -863,30 +829,25 @@ final class Mage
      * Set enabled developer mode
      *
      * @param bool $mode
-     * @return bool
      */
-    public static function setIsDeveloperMode($mode)
+    public static function setIsDeveloperMode($mode): bool
     {
-        self::$_isDeveloperMode = (bool)$mode;
+        self::$_isDeveloperMode = (bool) $mode;
         return self::$_isDeveloperMode;
     }
 
     /**
      * Retrieve enabled developer mode
-     *
-     * @return bool
      */
-    public static function getIsDeveloperMode()
+    public static function getIsDeveloperMode(): bool
     {
         return self::$_isDeveloperMode;
     }
 
     /**
      * Display exception
-     *
-     * @param Exception $e
      */
-    public static function printException(Exception $e, $extra = '')
+    public static function printException(Exception $e, $extra = ''): void
     {
         if (self::$_isDeveloperMode) {
             print '<pre>';
@@ -900,27 +861,24 @@ final class Mage
             print '</pre>';
         } else {
 
-            $reportData = array(
+            $reportData = [
                 !empty($extra) ? $extra . "\n\n" : '' . $e->getMessage(),
-                $e->getTraceAsString()
-            );
-
+                $e->getTraceAsString(),
+            ];
             // retrieve server data
-            if (isset($_SERVER)) {
-                if (isset($_SERVER['REQUEST_URI'])) {
-                    $reportData['url'] = $_SERVER['REQUEST_URI'];
-                }
-                if (isset($_SERVER['SCRIPT_NAME'])) {
-                    $reportData['script_name'] = $_SERVER['SCRIPT_NAME'];
-                }
+            if (isset($_SERVER['REQUEST_URI'])) {
+                $reportData['url'] = $_SERVER['REQUEST_URI'];
+            }
+            if (isset($_SERVER['SCRIPT_NAME'])) {
+                $reportData['script_name'] = $_SERVER['SCRIPT_NAME'];
             }
 
             // attempt to specify store as a skin
             try {
                 $storeCode = self::app()->getStore()->getCode();
                 $reportData['skin'] = $storeCode;
+            } catch (Exception $e) {
             }
-            catch (Exception $e) {}
 
             require_once(self::getBaseDir() . DS . 'errors' . DS . 'report.php');
         }
@@ -936,20 +894,20 @@ final class Mage
      * @param   boolean $exitIfNot
      * @return  string
      */
-    public static function getScriptSystemUrl($folder, $exitIfNot = false)
+    public static function getScriptSystemUrl($folder, $exitIfNot = false): string|array|null
     {
         $runDirUrl  = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
         $runDir     = rtrim(dirname($_SERVER['SCRIPT_FILENAME']), DS);
 
         $baseUrl    = null;
-        if (is_dir($runDir.'/'.$folder)) {
+        if (is_dir($runDir . '/' . $folder)) {
             $baseUrl = str_replace(DS, '/', $runDirUrl);
         } else {
             $runDirUrlArray = explode('/', $runDirUrl);
             $runDirArray    = explode('/', $runDir);
             $count          = count($runDirArray);
 
-            for ($i=0; $i < $count; $i++) {
+            for ($i = 0; $i < $count; $i++) {
                 array_pop($runDirUrlArray);
                 array_pop($runDirArray);
                 $_runDir = implode('/', $runDirArray);
@@ -957,7 +915,7 @@ final class Mage
                     $_runDir .= '/';
                 }
 
-                if (is_dir($_runDir.$folder)) {
+                if (is_dir($_runDir . $folder)) {
                     $_runDirUrl = implode('/', $runDirUrlArray);
                     $baseUrl    = str_replace(DS, '/', $_runDirUrl);
                     break;
@@ -970,9 +928,8 @@ final class Mage
             if ($exitIfNot) {
                 // exit because of infinity loop
                 exit($errorMessage);
-            } else {
-                self::printException(new Exception(), $errorMessage);
             }
+            self::printException(new Exception(), $errorMessage);
         }
 
         return $baseUrl;
@@ -983,7 +940,7 @@ final class Mage
      *
      * @param bool $flag
      */
-    public static function setIsDownloader($flag = true)
+    public static function setIsDownloader($flag = true): void
     {
         self::$_isDownloader = $flag;
     }

@@ -8,24 +8,16 @@ namespace MagentoHackathon\Composer\Magento;
  */
 class InstalledPackageDumper
 {
-    /**
-     * @param InstalledPackage $installedPackage
-     * @return array
-     */
-    public function dump(InstalledPackage $installedPackage)
+    public function dump(InstalledPackage $installedPackage): array
     {
-        return array(
+        return [
             'packageName'       => $installedPackage->getName(),
             'version'           => $installedPackage->getVersion(),
             'installedFiles'    => $installedPackage->getInstalledFiles(),
-        );
+        ];
     }
 
-    /**
-     * @param array $data
-     * @return InstalledPackage
-     */
-    public function restore(array $data)
+    public function restore(array $data): InstalledPackage
     {
         return new InstalledPackage($data['packageName'], $data['version'], $data['installedFiles']);
     }

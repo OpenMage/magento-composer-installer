@@ -4,64 +4,46 @@ namespace MagentoHackathon\Composer\Magento\Patcher;
 
 use Composer\IO\NullIO;
 use Composer\IO\IOInterface;
+use DomainException;
 use MagentoHackathon\Composer\Magento\ProjectConfig;
 
+/**
+ * @see BootstrapTest
+ */
 class Bootstrap
 {
     /**
      * String inserted as a PHP comment, before and after the patch code.
      */
-    const PATCH_MARK = 'AUTOLOADER PATCH';
+    public const PATCH_MARK = 'AUTOLOADER PATCH';
 
-    /**
-     * @var ProjectConfig
-     */
-    private $config;
+    private readonly ProjectConfig $config;
 
-    /**
-     * @var IOInterface
-     */
-    private $io;
+    private IOInterface|NullIO|null $io = null;
 
-    /**
-     * @var string
-     */
-    private $mageClassFilePath;
+    private string $mageClassFilePath;
 
     /**
      * @param string $mageClassFilePath Path to the Mage.php file which the patch will be applied on.
-     * @param ProjectConfig $config
      */
-    private function __construct($mageClassFilePath, ProjectConfig $config)
+    private function __construct(string $mageClassFilePath, ProjectConfig $config)
     {
         $this->setMageClassFilePath($mageClassFilePath);
         $this->config = $config;
     }
 
-    /**
-     * @param ProjectConfig $config
-     * @return $this
-     */
-    public static function fromConfig(ProjectConfig $config)
+    public static function fromConfig(ProjectConfig $config): self
     {
         return new self($config->getMagentoRootDir() . '/app/Mage.php', $config);
     }
 
     /**
-     * @return ProjectConfig
+     * @throws DomainException
      */
-    private function getConfig()
-    {
-        return $this->config;
-    }
-
-    /**
-     * @return string
-     * @throws \DomainException
-     */
-    private function getMageClassFilePath()
+    private function getMageClassFilePath(): string
     {
         $mageFileCheck = true;
+        $message = '';
 
         if (!is_file($this->mageClassFilePath)) {
             $message = "{$this->mageClassFilePath} is not a file.";
@@ -75,7 +57,7 @@ class Bootstrap
         }
 
         if (!$mageFileCheck) {
-            throw new \DomainException($message);
+            throw new DomainException($message);
         }
 
         return $this->mageClassFilePath;
@@ -83,30 +65,22 @@ class Bootstrap
 
     /**
      * Path to the Mage.php file which the patch will be applied on.
-     *
-     * @param string $mageClassFilePath
      */
-    private function setMageClassFilePath($mageClassFilePath)
+    private function setMageClassFilePath(string $mageClassFilePath): void
     {
         $this->mageClassFilePath = $mageClassFilePath;
     }
 
-    /**
-     * @return bool
-     */
-    private function isPatchAlreadyApplied()
+    private function isPatchAlreadyApplied(): bool
     {
-        return strpos(file_get_contents($this->getMageClassFilePath()), self::PATCH_MARK) !== false;
+        return str_contains((string) file_get_contents($this->getMageClassFilePath()), self::PATCH_MARK);
     }
 
-    /**
-     * @return bool
-     */
-    public function canApplyPatch()
+    public function canApplyPatch(): bool
     {
         // check the config first
-        if (!$this->getConfig()->mustApplyBootstrapPatch()) {
-            $message = "<comment>Magento autoloader patching skipped because of configuration flag</comment>";
+        if (!$this->config->mustApplyBootstrapPatch()) {
+            $message = '<comment>Magento autoloader patching skipped because of configuration flag</comment>';
             $result = false;
         } elseif ($this->isPatchAlreadyApplied()) {
             $message = "<comment>{$this->getMageClassFilePath()} was already patched</comment>";
@@ -121,26 +95,17 @@ class Bootstrap
         return $result;
     }
 
-    /**
-     * @return bool
-     */
-    public function patch()
+    public function patch(): bool
     {
-        return $this->canApplyPatch() ? $this->writeComposerAutoloaderPatch() : false;
+        return $this->canApplyPatch() && $this->writeComposerAutoloaderPatch();
     }
 
-    /**
-     * @return string
-     */
-    protected function getAppPath()
+    protected function getAppPath(): string
     {
-        return $this->getConfig()->getMagentoRootDir() . '/app';
+        return $this->config->getMagentoRootDir() . '/app';
     }
 
-    /**
-     * @return bool
-     */
-    protected function writeComposerAutoloaderPatch()
+    protected function writeComposerAutoloaderPatch(): bool
     {
         $mageFileContent = file($this->getMageClassFilePath());
 
@@ -148,14 +113,16 @@ class Bootstrap
         $mageFileClassDeclarationPart = '';
         $isBootstrapPart = true;
 
-        foreach ($mageFileContent as $row) {
-            if ($isBootstrapPart) {
-                $mageFileBootstrapPart .= $row;
-            } else {
-                $mageFileClassDeclarationPart .= $row;
-            }
-            if (strpos($row, 'Varien_Autoload') === 0) {
-                $isBootstrapPart = false;
+        if ($mageFileContent !== false) {
+            foreach ($mageFileContent as $row) {
+                if ($isBootstrapPart) {
+                    $mageFileBootstrapPart .= $row;
+                } else {
+                    $mageFileClassDeclarationPart .= $row;
+                }
+                if (str_starts_with($row, 'Varien_Autoload')) {
+                    $isBootstrapPart = false;
+                }
             }
         }
 
@@ -166,34 +133,25 @@ class Bootstrap
         return file_put_contents($this->getMageClassFilePath(), $mageFileReplacement) !== false;
     }
 
-    /**
-     * @param IOInterface $io
-     */
-    public function setIo(IOInterface $io)
+    public function setIo(IOInterface $io): void
     {
         $this->io = $io;
     }
 
-    /**
-     * @return IOInterface
-     */
-    public function getIo()
+    public function getIo(): IOInterface
     {
-        if (!$this->io) {
-            $this->io = new NullIO;
+        if (!$this->io instanceof IOInterface) {
+            $this->io = new NullIO();
         }
         return $this->io;
     }
 
-    /**
-     * @return string
-     */
-    private function getAutoloaderPatchString()
+    private function getAutoloaderPatchString(): string
     {
         $patchMark = self::PATCH_MARK;
 
         // get the vendor folder name from Config, in case it's changed
-        $vendorFolderName = basename($this->getConfig()->getVendorDir());
+        $vendorFolderName = basename($this->config->getVendorDir());
 
         $autoloadPhp = $vendorFolderName . '/autoload.php';
 

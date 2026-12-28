@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MagentoHackathon\Composer\Magento\UnInstallStrategy;
 
 /**
@@ -11,8 +13,6 @@ interface UnInstallStrategyInterface
 {
     /**
      * UnInstall the extension given the list of install files
-     *
-     * @param array $files
      */
-    public function unInstall(array $files);
+    public function unInstall(array $files): void;
 }

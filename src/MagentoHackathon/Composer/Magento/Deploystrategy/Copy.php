@@ -1,26 +1,30 @@
 <?php
+
 /**
  * Composer Magento Installer
  */
 
 namespace MagentoHackathon\Composer\Magento\Deploystrategy;
 
+use ErrorException;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
+
 /**
  * Copy deploy strategy
+ * @see CopyTest
  */
 class Copy extends DeploystrategyAbstract
 {
     /**
-     * copy files
+     * Copy files
      *
-     * @param string $source
-     * @param string $dest
-     * @return bool
-     * @throws \ErrorException
+     * @throws ErrorException
      */
-    public function createDelegate($source, $dest)
+    protected function createDelegate(string $source, string $dest): bool
     {
-        list($mapSource, $mapDest) = $this->getCurrentMapping();
+        [$mapSource, $mapDest] = $this->getCurrentMapping();
         $mapSource = $this->removeTrailingSlash($mapSource);
         $mapDest = $this->removeTrailingSlash($mapDest);
         $cleanDest = $this->removeTrailingSlash($dest);
@@ -44,14 +48,14 @@ class Copy extends DeploystrategyAbstract
         // first iteration through, we need to update the mappings to correctly handle mismatch globs
         if ($mapSource == $this->removeTrailingSlash($source) && $mapDest == $this->removeTrailingSlash($dest)) {
             if (basename($sourcePath) !== basename($destPath)) {
-                $this->setCurrentMapping(array($mapSource, $mapDest . '/' . basename($source)));
+                $this->setCurrentMapping([$mapSource, $mapDest . '/' . basename($source)]);
                 $cleanDest = $cleanDest . '/' . basename($source);
             }
         }
 
         if (file_exists($destPath) && is_dir($destPath)) {
             $mapSource = rtrim($mapSource, '*');
-            if (strcmp(substr($cleanDest, strlen($mapDest)+1), substr($source, strlen($mapSource)+1)) === 0) {
+            if (strcmp(substr($cleanDest, strlen($mapDest) + 1), substr($source, strlen($mapSource) + 1)) === 0) {
                 // copy each child of $sourcePath into $destPath
                 foreach (new \DirectoryIterator($sourcePath) as $item) {
                     $item = (string) $item;
@@ -59,13 +63,12 @@ class Copy extends DeploystrategyAbstract
                         continue;
                     }
                     $childSource = $this->removeTrailingSlash($source) . '/' . $item;
-                    $this->create($childSource, substr($destPath, strlen($this->getDestDir())+1));
+                    $this->create($childSource, substr($destPath, strlen($this->getDestDir()) + 1));
                 }
                 return true;
-            } else {
-                $destPath = $this->removeTrailingSlash($destPath) . '/' . basename($source);
-                return $this->create($source, substr($destPath, strlen($this->getDestDir())+1));
             }
+            $destPath = $this->removeTrailingSlash($destPath) . '/' . basename($source);
+            return $this->create($source, substr($destPath, strlen($this->getDestDir()) + 1));
         }
 
         // From now on $destPath can't be a directory, that case is already handled
@@ -75,7 +78,7 @@ class Copy extends DeploystrategyAbstract
             if ($this->isForced()) {
                 unlink($destPath);
             } else {
-                throw new \ErrorException("Target $dest already exists (set extra.magento-force to override)");
+                throw new ErrorException("Target $dest already exists (set extra.magento-force to override)");
             }
         }
 
@@ -96,15 +99,16 @@ class Copy extends DeploystrategyAbstract
         }
         mkdir($destPath, 0777, true);
 
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($sourcePath),
-            \RecursiveIteratorIterator::SELF_FIRST
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($sourcePath),
+            RecursiveIteratorIterator::SELF_FIRST,
         );
 
+        /** @var SplFileInfo $item */
         foreach ($iterator as $item) {
             $subDestPath = $destPath . '/' . $iterator->getSubPathName();
             if ($item->isDir()) {
-                if (! file_exists($subDestPath)) {
+                if (!file_exists($subDestPath)) {
                     mkdir($subDestPath, 0777, true);
                 }
             } else {
@@ -113,7 +117,7 @@ class Copy extends DeploystrategyAbstract
                 $this->addDeployedFile($subDestPath);
             }
             if (!is_readable($subDestPath)) {
-                throw new \ErrorException("Could not create $subDestPath");
+                throw new ErrorException("Could not create $subDestPath");
             }
         }
 
@@ -121,14 +125,9 @@ class Copy extends DeploystrategyAbstract
     }
 
     /**
-     * transfer by copy files
-     *
-     * @param string $item
-     * @param string $subDestPath
-     * @return bool
+     * Transfer by copy files
      */
-
-    protected function transfer($item, $subDestPath)
+    protected function transfer(string $item, string $subDestPath): bool
     {
         return copy($item, $subDestPath);
     }

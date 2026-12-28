@@ -1,24 +1,24 @@
 <?php
-/**
- * Composer Magento Installer
- */
 
 namespace MagentoHackathon\Composer\Magento\Deploystrategy;
 
+use ErrorException;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
+
 /**
  * Hardlink deploy strategy
+ * @see LinkTest
  */
 class Link extends DeploystrategyAbstract
 {
     /**
      * Creates a hardlink with lots of error-checking
      *
-     * @param string $source
-     * @param string $dest
-     * @return bool
-     * @throws \ErrorException
+     * @throws ErrorException
      */
-    public function createDelegate($source, $dest)
+    protected function createDelegate(string $source, string $dest): bool
     {
         $sourcePath = $this->getSourceDir() . '/' . $this->removeTrailingSlash($source);
         $destPath = $this->getDestDir() . '/' . $this->removeTrailingSlash($dest);
@@ -41,13 +41,12 @@ class Link extends DeploystrategyAbstract
                         continue;
                     }
                     $childSource = $source . '/' . $item;
-                    $this->create($childSource, substr($destPath, strlen($this->getDestDir())+1));
+                    $this->create($childSource, substr($destPath, strlen($this->getDestDir()) + 1));
                 }
                 return true;
-            } else {
-                $destPath .= '/' . basename($source);
-                return $this->create($source, substr($destPath, strlen($this->getDestDir())+1));
             }
+            $destPath .= '/' . basename($source);
+            return $this->create($source, substr($destPath, strlen($this->getDestDir()) + 1));
         }
 
         // From now on $destPath can't be a directory, that case is already handled
@@ -57,7 +56,7 @@ class Link extends DeploystrategyAbstract
             if ($this->isForced()) {
                 unlink($destPath);
             } else {
-                throw new \ErrorException("Target $dest already exists (set extra.magento-force to override)");
+                throw new ErrorException("Target $dest already exists (set extra.magento-force to override)");
             }
         }
 
@@ -76,11 +75,12 @@ class Link extends DeploystrategyAbstract
         }
         mkdir($destPath, 0777, true);
 
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($sourcePath),
-            \RecursiveIteratorIterator::SELF_FIRST
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($sourcePath),
+            RecursiveIteratorIterator::SELF_FIRST,
         );
 
+        /** @var SplFileInfo $item */
         foreach ($iterator as $item) {
             $subDestPath = $destPath . '/' . $iterator->getSubPathName();
             if ($item->isDir()) {
@@ -92,7 +92,7 @@ class Link extends DeploystrategyAbstract
                 $this->addDeployedFile($subDestPath);
             }
             if (!is_readable($subDestPath)) {
-                throw new \ErrorException("Could not create $subDestPath");
+                throw new ErrorException("Could not create $subDestPath");
             }
         }
 

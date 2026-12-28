@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MagentoHackathon\Composer\Magento\Parser;
 
 use PHPUnit\Framework\TestCase;
@@ -8,19 +10,18 @@ use PHPUnit\Framework\TestCase;
  * Class MapParserTest
  * @package MagentoHackathon\Composer\Magento\Parser
  */
-class MapParserTest extends TestCase
+final class MapParserTest extends TestCase
 {
-
-    public function testGetMappings()
+    public function testGetMappings(): void
     {
-        $expected = array(
-            array('line/with/tab', 'record/one'),
-            array('line/with/space', 'record/two'),
-            array('line/with/space/and/tab', 'record/three')
-        );
+        $expected = [
+            ['line/with/tab', 'record/one'],
+            ['line/with/space', 'record/two'],
+            ['line/with/space/and/tab', 'record/three'],
+        ];
 
         $parser = new MapParser($expected);
 
-        $this->assertSame($expected, $parser->getMappings());
+        self::assertSame($expected, $parser->getMappings());
     }
 }

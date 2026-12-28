@@ -1,17 +1,25 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MagentoHackathon\Composer\Magento;
 
 use Composer\Composer;
 use Composer\Config;
+use Composer\Factory;
 use Composer\Installer\InstallationManager;
+use Composer\IO\NullIO;
 use Composer\Package\AliasPackage;
 use Composer\Package\Package;
 use Composer\Package\RootPackage;
 use Composer\Plugin\CommandEvent;
+use Composer\Repository\RepositoryFactory;
 use Composer\Repository\RepositoryManager;
 use Composer\Repository\WritableArrayRepository;
+use Composer\Script\Event;
+use MagentoHackathon\Composer\Magento\Event\EventManager;
 use org\bovigo\vfs\vfsStream;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use ReflectionObject;
 
@@ -20,121 +28,123 @@ use ReflectionObject;
  * @package MagentoHackathon\Composer\Magento
  * @author  Aydin Hassan <aydin@hotmail.co.uk>
  */
-class PluginTest extends TestCase
+final class PluginTest extends TestCase
 {
+    private Composer $composer;
+    /**
+     * @var MockObject&NullIO
+     */
+    private MockObject $io;
+    private MockObject $plugin;
+    /**
+     * @var MockObject&EventManager
+     */
+    private MockObject $eventManager;
 
-    protected $composer;
-    protected $io;
-    protected $config;
-    protected $root;
-    protected $magentoDir;
-    protected $plugin;
-    protected $eventManager;
-
-    private function buildComposerObject()
+    private function buildComposerObject(): Composer
     {
-        return \Composer\Factory::create($this->io);
+        return Factory::create($this->io);
     }
 
-    public function setUp(): void
+    protected function setUp(): void
     {
-        $this->io = $this->createMock('\Composer\IO\NullIO');
+        $this->io = $this->createMock(NullIO::class);
         $this->composer = $this->buildComposerObject();
-        $this->config = $this->createMock('Composer\Config');
-        $this->composer->setConfig($this->config);
-        $this->root = vfsStream::setup('root', null, array('vendor' => array('bin' => array()), 'htdocs' => array()));
+        $config = $this->createMock(Config::class);
+        $this->composer->setConfig($config);
+        vfsStream::setup('root', null, ['vendor' => ['bin' => []], 'htdocs' => []]);
 
-        $this->config->expects($this->any())
+        $config->expects(self::any())
             ->method('get')
-            ->will($this->returnCallback(function ($value) {
+            ->willReturnCallback(function (string $value) {
                 switch ($value) {
                     case 'vendor-dir':
                         return vfsStream::url('root/vendor');
                     case 'bin-dir':
                         return vfsStream::url('root/vendor/bin');
                 }
-            }));
+            });
 
-        $this->config->expects($this->any())
+        $config->expects(self::any())
             ->method('all')
-            ->will($this->returnValue(array(
-                'repositories' => array(),
-                'config' => array(
+            ->willReturn([
+                'repositories' => [],
+                'config' => [
                     'vendor-dir' => vfsStream::url('root/vendor'),
                     'bin-dir' => vfsStream::url('root/vendor/bin'),
-                ),
-            )));
+                ],
+            ]);
 
 
-        $this->plugin = $this->getMockBuilder('MagentoHackathon\Composer\Magento\Plugin')
-            ->onlyMethods(array('getEventManager', 'getModuleManager'))
+        $this->plugin = $this->getMockBuilder(Plugin::class)
+            ->onlyMethods(['getEventManager', 'getModuleManager'])
             ->getMock();
 
-        $repoManager    = \Composer\Repository\RepositoryFactory::manager(
+        RepositoryFactory::manager(
             $this->io,
-            $this->config,
-            \Composer\Factory::createHttpDownloader($this->io, $this->config)
+            $config,
+            Factory::createHttpDownloader($this->io, $config),
         );
 
-        $this->eventManager = $this->createMock('MagentoHackathon\Composer\Magento\Event\EventManager');
+        $this->eventManager = $this->createMock(EventManager::class);
         $this->plugin
-            ->expects($this->any())
+            ->expects(self::any())
             ->method('getEventManager')
-            ->will($this->returnValue($this->eventManager));
+            ->willReturn($this->eventManager);
     }
 
-    public function testInitDeployManagerRegistersGitIgnoreListenerIfConfigPermits()
+    public function testInitDeployManagerRegistersGitIgnoreListenerIfConfigPermits(): void
     {
-        $rootPackage = $this->createRootPackage(array(
-            ProjectConfig::AUTO_APPEND_GITIGNORE_KEY => true
-        ));
+        $rootPackage = $this->createRootPackage([
+            ProjectConfig::AUTO_APPEND_GITIGNORE_KEY => true,
+        ]);
 
         $this->composer->setPackage($rootPackage);
 
-        $events = array();
+        $events = [];
         $this->eventManager
-            ->expects($this->exactly(2))
+            ->expects(self::exactly(2))
             ->method('listen')
-            ->willReturnCallback(function ($event, $callback) use (&$events) {
-                $this->assertIsArray($callback);
+            ->willReturnCallback(function (string $event, callable $callback) use (&$events): void {
+                $this->assertIsCallable($callback);
                 $events[] = $event;
             });
 
         $this->plugin->activate($this->composer, $this->io);
 
-        $this->assertSame(array('post-package-deploy', 'post-package-uninstall'), $events);
+        self::assertSame(['post-package-deploy', 'post-package-uninstall'], $events);
     }
 
-    public function testDebugListenerIsAttached()
+    public function testDebugListenerIsAttached(): void
     {
         $this->io
-            ->expects($this->any())
+            ->expects(self::any())
             ->method('isDebug')
-            ->will($this->returnValue(true));
+            ->willReturn(true);
 
         $this->composer->setPackage($this->createRootPackage());
 
         $this->eventManager
-            ->expects($this->once())
+            ->expects(self::once())
             ->method('listen')
-            ->with('pre-package-deploy', $this->isInstanceOf('Closure'));
+            ->with('pre-package-deploy', self::isInstanceOf('Closure'));
 
         $this->plugin->activate($this->composer, $this->io);
     }
 
-    public function testOnlyMagentoModulePackagesArePassedToModuleManager()
+    public function testOnlyMagentoModulePackagesArePassedToModuleManager(): void
     {
         $this->composer->setPackage($this->createRootPackage());
         $this->plugin->activate($this->composer, $this->io);
-        $moduleManagerMock = $this->getMockBuilder('\MagentoHackathon\Composer\Magento\ModuleManager')
+        $moduleManagerMock = $this->getMockBuilder(ModuleManager::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['updateInstalledPackages'])
             ->getMock();
 
         $this->plugin
-            ->expects($this->any())
+            ->expects(self::any())
             ->method('getModuleManager')
-            ->will($this->returnValue($moduleManagerMock));
+            ->willReturn($moduleManagerMock);
 
         $mPackage1      = $this->createPackage('magento/module1', 'magento-module');
         $mPackage2      = $this->createPackage('magento/module2', 'magento-module');
@@ -145,27 +155,27 @@ class PluginTest extends TestCase
         $lRepository->addPackage($normalPackage);
 
         $moduleManagerMock
-            ->expects($this->once())
+            ->expects(self::once())
             ->method('updateInstalledPackages')
             ->with([$mPackage1, $mPackage2]);
 
-        $this->plugin->onNewCodeEvent(new \Composer\Script\Event('event', $this->composer, $this->io));
+        $this->plugin->onNewCodeEvent(new Event('event', $this->composer, $this->io));
     }
 
-    public function testRootPackageIsIncludedIfConfigPermits()
+    public function testRootPackageIsIncludedIfConfigPermits(): void
     {
-        $rootPackage = $this->createRootPackage(array("include-root-package" => true), "magento-module");
+        $rootPackage = $this->createRootPackage(['include-root-package' => true], 'magento-module');
         $this->composer->setPackage($rootPackage);
         $this->plugin->activate($this->composer, $this->io);
-        $moduleManagerMock = $this->getMockBuilder('\MagentoHackathon\Composer\Magento\ModuleManager')
+        $moduleManagerMock = $this->getMockBuilder(ModuleManager::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['updateInstalledPackages'])
             ->getMock();
 
         $this->plugin
-            ->expects($this->any())
+            ->expects(self::any())
             ->method('getModuleManager')
-            ->will($this->returnValue($moduleManagerMock));
+            ->willReturn($moduleManagerMock);
 
         $mPackage1      = $this->createPackage('magento/module1', 'magento-module');
         $mPackage2      = $this->createPackage('magento/module2', 'magento-module');
@@ -176,11 +186,11 @@ class PluginTest extends TestCase
         $lRepository->addPackage($normalPackage);
 
         $moduleManagerMock
-            ->expects($this->once())
+            ->expects(self::once())
             ->method('updateInstalledPackages')
             ->with([$mPackage1, $mPackage2, $rootPackage]);
 
-        $this->plugin->onNewCodeEvent(new \Composer\Script\Event('event', $this->composer, $this->io));
+        $this->plugin->onNewCodeEvent(new Event('event', $this->composer, $this->io));
     }
 
     /**
@@ -188,31 +198,31 @@ class PluginTest extends TestCase
      * When the plugin object is activated
      * Then no suggestions will be given.
      */
-    public function testSkipSuggestRepositories()
+    public function testSkipSuggestRepositories(): void
     {
-        $rootPackage = $this->createRootPackage(array(
-            ProjectConfig::EXTRA_WITH_SKIP_SUGGEST_KEY => true
-        ));
+        $rootPackage = $this->createRootPackage([
+            ProjectConfig::EXTRA_WITH_SKIP_SUGGEST_KEY => true,
+        ]);
         $this->composer->setPackage($rootPackage);
         $this->io
-            ->expects($this->never())
+            ->expects(self::never())
             ->method('write');
         $this->plugin->activate($this->composer, $this->io);
     }
 
-    public function testAliasPackagesAreFilteredOut()
+    public function testAliasPackagesAreFilteredOut(): void
     {
         $this->composer->setPackage($this->createRootPackage());
         $this->plugin->activate($this->composer, $this->io);
-        $moduleManagerMock = $this->getMockBuilder('\MagentoHackathon\Composer\Magento\ModuleManager')
+        $moduleManagerMock = $this->getMockBuilder(ModuleManager::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['updateInstalledPackages'])
             ->getMock();
 
         $this->plugin
-            ->expects($this->any())
+            ->expects(self::any())
             ->method('getModuleManager')
-            ->will($this->returnValue($moduleManagerMock));
+            ->willReturn($moduleManagerMock);
 
         $mPackage   = $this->createPackage('magento/module1', 'magento-module');
         $aPackage   = new AliasPackage($mPackage, '99999999-dev', '1.0.x-dev');
@@ -222,21 +232,16 @@ class PluginTest extends TestCase
         $lRepository->addPackage($aPackage);
 
         $moduleManagerMock
-            ->expects($this->once())
+            ->expects(self::once())
             ->method('updateInstalledPackages')
             ->with([$mPackage]);
 
-        $this->plugin->onNewCodeEvent(new \Composer\Script\Event('event', $this->composer, $this->io));
+        $this->plugin->onNewCodeEvent(new Event('event', $this->composer, $this->io));
     }
 
-    /**
-     * @param array $extra
-     * @param string $type
-     * @return RootPackage
-     */
-    private function createRootPackage(array $extra = array(), $type = null)
+    private function createRootPackage(array $extra = [], ?string $type = null): RootPackage
     {
-        $package = new RootPackage("root/package", "1.0.0", "root/package");
+        $package = new RootPackage('root/package', '1.0.0', 'root/package');
 
         if ($type) {
             $package->setType($type);
@@ -247,12 +252,7 @@ class PluginTest extends TestCase
         return $package;
     }
 
-    /**
-     * @param string $name
-     * @param string $type
-     * @return Package
-     */
-    private function createPackage($name, $type)
+    private function createPackage(string $name, string $type): Package
     {
         $package = new Package($name, '1.0.0', $name);
         $package->setType($type);

@@ -1,22 +1,26 @@
 <?php
+
+declare(strict_types=1);
+
 namespace MagentoHackathon\Composer\Magento\Deploystrategy;
 
+use Composer\Util\Filesystem;
 use PHPUnit\Framework\TestCase;
 
 if (! defined('DS')) {
     define('DS', DIRECTORY_SEPARATOR);
 }
 
-abstract class AbstractTest extends TestCase
+abstract class AbstractDeploystrategy extends TestCase
 {
-    const TEST_FILETYPE_FILE = 'file';
-    const TEST_FILETYPE_LINK = 'link';
-    const TEST_FILETYPE_DIR  = 'dir';
+    public const TEST_FILETYPE_FILE = 'file';
+    public const TEST_FILETYPE_LINK = 'link';
+    public const TEST_FILETYPE_DIR  = 'dir';
 
     /**
      * @var DeploystrategyAbstract
      */
-    protected $strategy = null;
+    protected $strategy;
     /**
      * @var  string
      */
@@ -27,7 +31,7 @@ abstract class AbstractTest extends TestCase
      */
     protected $destDir;
     /**
-     * @var \Composer\Util\Filesystem;
+     * @var Filesystem;
      */
     protected $filesystem;
 
@@ -52,10 +56,10 @@ abstract class AbstractTest extends TestCase
      */
     protected function setUp(): void
     {
-        $this->filesystem = new \Composer\Util\Filesystem();
+        $this->filesystem = new Filesystem();
         $tmpDir = $this->replaceSlashes(sys_get_temp_dir());
-        $this->sourceDir = sprintf('%s/%s/module_dir', $tmpDir, $this->getName());
-        $this->destDir = sprintf('%s/%s/magento_dir', $tmpDir, $this->getName());
+        $this->sourceDir = sprintf('%s/%s/module_dir', $tmpDir, $this->name());
+        $this->destDir = sprintf('%s/%s/magento_dir', $tmpDir, $this->name());
         $this->filesystem->ensureDirectoryExists($this->sourceDir);
         $this->filesystem->ensureDirectoryExists($this->destDir);
 
@@ -93,7 +97,7 @@ abstract class AbstractTest extends TestCase
                 break;
             default:
                 throw new \InvalidArgumentException(
-                    "Invalid file type argument: " . $type
+                    'Invalid file type argument: ' . $type,
                 );
         }
         if (! $result) {
@@ -109,7 +113,7 @@ abstract class AbstractTest extends TestCase
                 $realType = 'unknown';
             }
             throw new \PHPUnit\Framework\AssertionFailedError(
-                "Failed to assert that the $file is of type $type, found type $realType instead."
+                "Failed to assert that the $file is of type $type, found type $realType instead.",
             );
         }
     }
@@ -119,246 +123,245 @@ abstract class AbstractTest extends TestCase
         if (file_exists($dir)) {
             if (is_dir($dir)) {
                 return true;
-            } else {
-                throw new \Exception("mkdir('$dir') already exists and is a file");
             }
+            throw new \Exception("mkdir('$dir') already exists and is a file");
         }
         return mkdir($dir, 0777, $recursive);
     }
 
-    public function testGetMappings()
+    public function testGetMappings(): void
     {
-        $mappingData = array('test', 'test2');
-        $this->strategy->setMappings(array($mappingData));
-        $this->assertTrue(is_array($this->strategy->getMappings()));
+        $mappingData = ['test', 'test2'];
+        $this->strategy->setMappings([$mappingData]);
+        self::assertIsArray($this->strategy->getMappings());
         $firstValue = $this->strategy->getMappings();
-        $this->assertEquals(array_pop($firstValue), $mappingData);
+        self::assertEquals(array_pop($firstValue), $mappingData);
     }
 
-    public function testAddMapping()
+    public function testAddMapping(): void
     {
-        $this->strategy->setMappings(array());
+        $this->strategy->setMappings([]);
         $this->strategy->addMapping('t1', 't2');
-        $this->assertTrue(is_array($this->strategy->getMappings()));
+        self::assertIsArray($this->strategy->getMappings());
         $firstValue = $this->strategy->getMappings();
-        $this->assertEquals(array_pop($firstValue), array("t1", "t2"));
+        self::assertEquals(['t1', 't2'], array_pop($firstValue));
     }
 
-    public function testCreate()
+    public function testCreate(): void
     {
         $src = 'local1.xml';
         $dest = 'local2.xml';
         touch($this->sourceDir . DS . $src);
-        $this->assertTrue(is_readable($this->sourceDir . DS . $src));
-        $this->assertFalse(is_readable($this->destDir . DS . $dest));
-        $this->strategy->setCurrentMapping(array($src, $dest));
+        self::assertIsReadable($this->sourceDir . DS . $src);
+        self::assertIsNotReadable($this->destDir . DS . $dest);
+        $this->strategy->setCurrentMapping([$src, $dest]);
         $this->strategy->create($src, $dest);
-        $this->assertTrue(is_readable($this->destDir . DS . $dest));
+        self::assertIsReadable($this->destDir . DS . $dest);
     }
 
-    public function testCopyDirToDir()
+    public function testCopyDirToDir(): void
     {
-        $src = "hello1";
-        $dest = "hello2";
+        $src = 'hello1';
+        $dest = 'hello2';
         $this->mkdir($this->sourceDir . DS . $src);
-        touch($this->sourceDir . DS . $src . DS . "local.xml");
-        $this->assertTrue(is_readable($this->sourceDir . DS . $src . DS . "local.xml"));
-        $this->assertFalse(is_readable($this->destDir . DS . $dest . DS . "local.xml"));
-        $this->strategy->setCurrentMapping(array($src, $dest));
+        touch($this->sourceDir . DS . $src . DS . 'local.xml');
+        self::assertIsReadable($this->sourceDir . DS . $src . DS . 'local.xml');
+        self::assertIsNotReadable($this->destDir . DS . $dest . DS . 'local.xml');
+        $this->strategy->setCurrentMapping([$src, $dest]);
         $this->strategy->create($src, $dest);
-        $this->assertTrue(is_readable($this->destDir . DS . $dest . DS . "local.xml"));
+        self::assertIsReadable($this->destDir . DS . $dest . DS . 'local.xml');
     }
 
-    public function testGlobTargetDirExists()
+    public function testGlobTargetDirExists(): void
     {
-        $globSource = "sourcedir/test.xml";
+        $globSource = 'sourcedir/test.xml';
         $this->mkdir($this->sourceDir . DS . dirname($globSource));
         touch($this->sourceDir . DS . $globSource);
 
-        $dest = "targetdir"; // this dir should contain the target
+        $dest = 'targetdir'; // this dir should contain the target
         $this->mkdir($this->destDir . DS . $dest);
 
         $testTarget = $this->destDir . DS . $dest . DS . basename($globSource);
 
-        $this->strategy->setCurrentMapping(array($globSource, $dest));
+        $this->strategy->setCurrentMapping([$globSource, $dest]);
         $this->strategy->create($globSource, $dest);
 
         $this->assertFileType(dirname($testTarget), self::TEST_FILETYPE_DIR);
-        $this->assertFileExists($testTarget);
+        self::assertFileExists($testTarget);
         $this->assertFileType($testTarget, $this->getTestDeployStrategyFiletype());
     }
 
-    public function testTargetDirWithChildDirExists()
+    public function testTargetDirWithChildDirExists(): void
     {
         $globSource = 'sourcedir/childdir';
         $sourceContents = "$globSource/test.xml";
         $this->mkdir($this->sourceDir . DS . $globSource);
         touch($this->sourceDir . DS . $sourceContents);
 
-        $dest = "targetdir"; // this dir should contain the target child dir
+        $dest = 'targetdir'; // this dir should contain the target child dir
         $this->mkdir($this->destDir . DS . $dest . DS . basename($globSource));
 
         $testTarget = $this->destDir . DS . $dest . DS . basename($globSource) . DS . basename($sourceContents);
 
-        $this->strategy->setCurrentMapping(array($globSource, $dest));
+        $this->strategy->setCurrentMapping([$globSource, $dest]);
         $this->strategy->create($globSource, $dest);
         //passthru("tree {$this->destDir}/$dest");
 
-        $this->assertFileExists($testTarget);
+        self::assertFileExists($testTarget);
         $this->assertFileType($testTarget, self::TEST_FILETYPE_FILE);
     }
 
-    public function testTargetDirWithChildDirNotExists()
+    public function testTargetDirWithChildDirNotExists(): void
     {
         $globSource = 'sourcedir/childdir';
         $sourceContents = "$globSource/test.xml";
         $this->mkdir($this->sourceDir . DS . $globSource);
         touch($this->sourceDir . DS . $sourceContents);
 
-        $dest = "targetdir"; // this dir should contain the target child dir
+        $dest = 'targetdir'; // this dir should contain the target child dir
         $this->mkdir($this->destDir . DS . $dest);
 
         $testTarget = $this->destDir . DS . $dest . DS . basename($globSource) . DS . basename($sourceContents);
 
-        $this->strategy->setCurrentMapping(array($globSource, $dest));
+        $this->strategy->setCurrentMapping([$globSource, $dest]);
         $this->strategy->create($globSource, $dest);
         //passthru("tree {$this->destDir}/$dest");
 
-        $this->assertFileExists($testTarget);
+        self::assertFileExists($testTarget);
         $this->assertFileType($testTarget, self::TEST_FILETYPE_FILE);
     }
 
-    public function testGlobTargetDirDoesNotExists()
+    public function testGlobTargetDirDoesNotExists(): void
     {
-        $globSource = "sourcedir/test.xml";
+        $globSource = 'sourcedir/test.xml';
         $this->mkdir($this->sourceDir . DS . dirname($globSource));
         touch($this->sourceDir . DS . $globSource);
 
-        $dest = "targetdir"; // this will be the target!
+        $dest = 'targetdir'; // this will be the target!
 
         $testTarget = $this->destDir . DS . $dest;
 
-        $this->strategy->setCurrentMapping(array($globSource, $dest));
+        $this->strategy->setCurrentMapping([$globSource, $dest]);
         $this->strategy->create($globSource, $dest);
 
         $this->assertFileType(dirname($testTarget), self::TEST_FILETYPE_DIR);
-        $this->assertFileExists($testTarget);
+        self::assertFileExists($testTarget);
         $this->assertFileType($testTarget, $this->getTestDeployStrategyFiletype());
     }
 
-    public function testGlobSlashDirectoryExists()
+    public function testGlobSlashDirectoryExists(): void
     {
-        $globSource = "sourcedir/test.xml";
+        $globSource = 'sourcedir/test.xml';
         $this->mkdir($this->sourceDir . DS . dirname($globSource));
         touch($this->sourceDir . DS . $globSource);
 
-        $dest = "targetdir/";
+        $dest = 'targetdir/';
         $this->mkdir($this->destDir . DS . $dest);
 
         $testTarget = $this->destDir . DS . $dest . basename($globSource);
 
         // second create has to identify symlink
-        $this->strategy->setCurrentMapping(array($globSource, $dest));
+        $this->strategy->setCurrentMapping([$globSource, $dest]);
         $this->strategy->create($globSource, $dest);
 
         $this->assertFileType(dirname($testTarget), self::TEST_FILETYPE_DIR);
-        $this->assertFileExists($testTarget);
+        self::assertFileExists($testTarget);
         $this->assertFileType($testTarget, $this->getTestDeployStrategyFiletype());
     }
 
-    public function testGlobSlashDirectoryDoesNotExists()
+    public function testGlobSlashDirectoryDoesNotExists(): void
     {
-        $globSource = "sourcedir/test.xml";
+        $globSource = 'sourcedir/test.xml';
         $this->mkdir($this->sourceDir . DS . dirname($globSource));
         touch($this->sourceDir . DS . $globSource);
 
-        $dest = "targetdir/"; // the target should be created inside this dir because of the slash
+        $dest = 'targetdir/'; // the target should be created inside this dir because of the slash
 
         $testTarget = $this->destDir . DS . $dest . basename($globSource);
 
         // second create has to identify symlink
-        $this->strategy->setCurrentMapping(array($globSource, $dest));
+        $this->strategy->setCurrentMapping([$globSource, $dest]);
         $this->strategy->create($globSource, $dest);
 
         $this->assertFileType(dirname($testTarget), self::TEST_FILETYPE_DIR);
-        $this->assertFileExists($testTarget);
+        self::assertFileExists($testTarget);
         $this->assertFileType($testTarget, $this->getTestDeployStrategyFiletype());
     }
 
-    public function testGlobWildcardTargetDirDoesNotExist()
+    public function testGlobWildcardTargetDirDoesNotExist(): void
     {
-        $globSource = "sourcedir/*";
+        $globSource = 'sourcedir/*';
         $glob_dir = dirname($globSource);
-        $files = array('test1.xml', 'test2.xml');
+        $files = ['test1.xml', 'test2.xml'];
         $this->mkdir($this->sourceDir . DS . $glob_dir);
         foreach ($files as $file) {
             touch($this->sourceDir . DS . $glob_dir . DS . $file);
         }
 
-        $dest = "targetdir";
+        $dest = 'targetdir';
 
-        $this->strategy->setCurrentMapping(array($globSource, $dest));
+        $this->strategy->setCurrentMapping([$globSource, $dest]);
         $this->strategy->create($globSource, $dest);
 
         $targetDir = $this->destDir . DS . $dest;
-        $this->assertFileExists($targetDir);
+        self::assertFileExists($targetDir);
         $this->assertFileType($targetDir, self::TEST_FILETYPE_DIR);
 
 
         foreach ($files as $file) {
             $testTarget = $this->destDir . DS . $dest . DS . $file;
-            $this->assertFileExists($testTarget);
+            self::assertFileExists($testTarget);
             $this->assertFileType($testTarget, $this->getTestDeployStrategyFiletype());
         }
     }
 
-    public function testGlobWildcardTargetDirDoesExist()
+    public function testGlobWildcardTargetDirDoesExist(): void
     {
-        $globSource = "sourcedir/*";
+        $globSource = 'sourcedir/*';
         $glob_dir = dirname($globSource);
-        $files = array('test1.xml', 'test2.xml');
+        $files = ['test1.xml', 'test2.xml'];
         $this->mkdir($this->sourceDir . DS . $glob_dir);
         foreach ($files as $file) {
             touch($this->sourceDir . DS . $glob_dir . DS . $file);
         }
 
-        $dest = "targetdir";
+        $dest = 'targetdir';
         $this->mkdir($this->destDir . DS . $dest);
 
-        $this->strategy->setCurrentMapping(array($globSource, $dest));
+        $this->strategy->setCurrentMapping([$globSource, $dest]);
         $this->strategy->create($globSource, $dest);
 
         $targetDir = $this->destDir . DS . $dest;
-        $this->assertFileExists($targetDir);
+        self::assertFileExists($targetDir);
         $this->assertFileType($targetDir, self::TEST_FILETYPE_DIR);
 
 
         foreach ($files as $file) {
             $testTarget = $this->destDir . DS . $dest . DS . $file;
-            $this->assertFileExists($testTarget);
+            self::assertFileExists($testTarget);
             $this->assertFileType($testTarget, $this->getTestDeployStrategyFiletype());
         }
     }
 
-    public function testSourceAndTargetAreDirsDoNotExist()
+    public function testSourceAndTargetAreDirsDoNotExist(): void
     {
-        $fixtures = array(
-            array('sourcedir', 'targetdir'),
-            array('sourcedir', 'targetdir/'),
-            array('sourcedir/', 'targetdir/'),
-            array('sourcedir/', 'targetdir'),
-        );
-        if (getenv('TRAVIS') == "true" && $this->getTestDeployStrategyFiletype() == self::TEST_FILETYPE_LINK) {
-            $this->markTestSkipped(
-                'travis seems to find a dir instead of a link in certain cases which are not easy reproducable'
+        $fixtures = [
+            ['sourcedir', 'targetdir'],
+            ['sourcedir', 'targetdir/'],
+            ['sourcedir/', 'targetdir/'],
+            ['sourcedir/', 'targetdir'],
+        ];
+        if (getenv('TRAVIS') == 'true' && $this->getTestDeployStrategyFiletype() == self::TEST_FILETYPE_LINK) {
+            self::markTestSkipped(
+                'travis seems to find a dir instead of a link in certain cases which are not easy reproducable',
             );
         }
         foreach ($fixtures as $fixture) {
             $this->tearDown();
             $this->setUp();
 
-            list ($globSource, $dest) = $fixture;
-            $sourceDirContent = "test.xml";
+            [$globSource, $dest] = $fixture;
+            $sourceDirContent = 'test.xml';
             $this->mkdir($this->sourceDir . DS . $globSource);
             touch($this->sourceDir . DS . $globSource . DS . $sourceDirContent);
 
@@ -367,36 +370,36 @@ abstract class AbstractTest extends TestCase
             $testTarget = $this->destDir . DS . $dest;
             $testTargetContent = $testTarget . DS . $sourceDirContent;
 
-            $this->strategy->setCurrentMapping(array($globSource, $dest));
+            $this->strategy->setCurrentMapping([$globSource, $dest]);
             $this->strategy->create($globSource, $dest);
 
-            $this->assertFileExists($testTarget);
+            self::assertFileExists($testTarget);
             $this->assertFileType($testTarget, $this->getTestDeployStrategyFiletype(self::TEST_FILETYPE_DIR));
 
-            $this->assertFileExists($testTargetContent);
+            self::assertFileExists($testTargetContent);
             $this->assertFileType($testTargetContent, self::TEST_FILETYPE_FILE);
         }
     }
 
-    public function testSourceAndTargetAreDirsDoExist()
+    public function testSourceAndTargetAreDirsDoExist(): void
     {
-        $fixtures = array(
-            array('sourcedir', 'targetdir'),
-            array('sourcedir', 'targetdir/'),
-            array('sourcedir/', 'targetdir/'),
-            array('sourcedir/', 'targetdir'),
-        );
-        if (getenv('TRAVIS') == "true" && $this->getTestDeployStrategyFiletype() == self::TEST_FILETYPE_LINK) {
-            $this->markTestSkipped(
-                'travis seems to find a dir instead of a link in certain cases which are not easy reproducable'
+        $fixtures = [
+            ['sourcedir', 'targetdir'],
+            ['sourcedir', 'targetdir/'],
+            ['sourcedir/', 'targetdir/'],
+            ['sourcedir/', 'targetdir'],
+        ];
+        if (getenv('TRAVIS') == 'true' && $this->getTestDeployStrategyFiletype() == self::TEST_FILETYPE_LINK) {
+            self::markTestSkipped(
+                'travis seems to find a dir instead of a link in certain cases which are not easy reproducable',
             );
         }
         foreach ($fixtures as $fixture) {
             $this->tearDown();
             $this->setUp();
 
-            list ($globSource, $dest) = $fixture;
-            $sourceDirContent = "test.xml";
+            [$globSource, $dest] = $fixture;
+            $sourceDirContent = 'test.xml';
             $this->mkdir($this->sourceDir . DS . $globSource);
             touch($this->sourceDir . DS . $globSource . DS . $sourceDirContent);
 
@@ -408,18 +411,18 @@ abstract class AbstractTest extends TestCase
             $testTarget = $this->destDir . DS . $dest . DS . basename($globSource);
             $testTargetContent = $testTarget . DS . $sourceDirContent;
 
-            $this->strategy->setCurrentMapping(array($globSource, $dest));
+            $this->strategy->setCurrentMapping([$globSource, $dest]);
             $this->strategy->create($globSource, $dest);
 
-            $this->assertFileExists($testTarget);
+            self::assertFileExists($testTarget);
             $this->assertFileType($testTarget, $this->getTestDeployStrategyFiletype(self::TEST_FILETYPE_DIR));
 
-            $this->assertFileExists($testTargetContent);
+            self::assertFileExists($testTargetContent);
             $this->assertFileType($testTargetContent, self::TEST_FILETYPE_FILE);
         }
     }
 
-    public function testCleanStoresAllRemovedFiles()
+    public function testCleanStoresAllRemovedFiles(): void
     {
         $directory  = '/app/code/Vendor/Module';
         $file1      = $directory . '/file1.txt';
@@ -427,30 +430,26 @@ abstract class AbstractTest extends TestCase
         $this->mkdir($this->sourceDir . $directory);
         touch($this->sourceDir . $file1);
         touch($this->sourceDir . $file2);
-        $this->strategy->setMappings(array(array($file1, $file1), array($file2, $file2)));
+        $this->strategy->setMappings([[$file1, $file1], [$file2, $file2]]);
 
         $this->strategy->deploy();
 
-        $this->assertFileExists($this->destDir . $file1);
-        $this->assertFileExists($this->destDir . $file2);
+        self::assertFileExists($this->destDir . $file1);
+        self::assertFileExists($this->destDir . $file2);
 
         $this->strategy->clean();
 
-        $this->assertFileDoesNotExist($this->destDir . $file1);
-        $this->assertFileDoesNotExist($this->destDir . $file2);
-        $this->assertFileDoesNotExist($this->destDir . $directory);
+        self::assertFileDoesNotExist($this->destDir . $file1);
+        self::assertFileDoesNotExist($this->destDir . $file2);
+        self::assertFileDoesNotExist($this->destDir . $directory);
 
-        $this->assertEquals(
-            array($file1, $file2),
-            $this->strategy->getRemovedFiles()
+        self::assertEquals(
+            [$file1, $file2],
+            $this->strategy->getRemovedFiles(),
         );
     }
 
-    /**
-     * @param string $str
-     * @return string
-     */
-    protected function replaceSlashes($str)
+    protected function replaceSlashes(string $str): string
     {
         return str_replace('\\', '/', $str);
     }

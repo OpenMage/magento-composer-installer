@@ -3,54 +3,28 @@
 namespace MagentoHackathon\Composer\Magento\Factory;
 
 use Composer\Package\PackageInterface;
+use ErrorException;
 use MagentoHackathon\Composer\Magento\Deploy\Manager\Entry;
-use MagentoHackathon\Composer\Magento\Factory\ParserFactoryInterface;
 use MagentoHackathon\Composer\Magento\ProjectConfig;
 
 /**
  * Class EntryFactory
  * @package MagentoHackathon\Composer\Magento\Deploy\Manager
  * @author  Aydin Hassan <aydin@hotmail.co.uk>
+ * @see EntryFactoryTest
  */
 class EntryFactory
 {
-
-    /**
-     * @var ProjectConfig
-     */
-    protected $config;
-
-    /**
-     * @var DeploystrategyFactory
-     */
-    protected $deploystrategyFactory;
-
-    /**
-     * @var ParserFactoryInterface
-     */
-    protected $parserFactory;
-
-    /**
-     * @param ProjectConfig $config
-     * @param DeploystrategyFactory $deploystrategyFactory
-     * @param ParserFactoryInterface $parserFactory
-     */
     public function __construct(
-        ProjectConfig $config,
-        DeploystrategyFactory $deploystrategyFactory,
-        ParserFactoryInterface $parserFactory
-    ) {
-        $this->config                   = $config;
-        $this->deploystrategyFactory    = $deploystrategyFactory;
-        $this->parserFactory            = $parserFactory;
-    }
+        protected ProjectConfig $config,
+        protected DeploystrategyFactory $deploystrategyFactory,
+        protected ParserFactoryInterface $parserFactory,
+    ) {}
 
     /**
-     * @param PackageInterface $package
-     * @param string $packageSourceDirectory
-     * @return Entry
+     * @throws ErrorException
      */
-    public function make(PackageInterface $package, $packageSourceDirectory)
+    public function make(PackageInterface $package, string $packageSourceDirectory): Entry
     {
         $entry = new Entry();
         $entry->setPackageName($package->getName());

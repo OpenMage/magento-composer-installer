@@ -1,10 +1,4 @@
 <?php
-/**
- *
- *
- *
- *
- */
 
 namespace MagentoHackathon\Composer\Magento;
 
@@ -15,53 +9,35 @@ use MagentoHackathon\Composer\Magento\Deploystrategy\Move;
 use MagentoHackathon\Composer\Magento\Event\EventManager;
 use MagentoHackathon\Composer\Magento\Event\PackageDeployEvent;
 
+/**
+ * @see DeployManagerTest
+ */
 class DeployManager
 {
-
-    const SORT_PRIORITY_KEY = 'magento-deploy-sort-priority';
+    public const SORT_PRIORITY_KEY = 'magento-deploy-sort-priority';
 
     /**
      * @var Entry[]
      */
-    protected $packages = array();
+    protected array $packages = [];
 
-    /**
-     * @var IOInterface
-     */
-    protected $io;
+    protected IOInterface $io;
 
     /**
      * an array with package names as key and priorities as value
-     *
-     * @var array
      */
-    protected $sortPriority = array();
+    protected array $sortPriority = [];
 
-    /**
-     * @var EventManager
-     */
-    protected $eventManager;
+    public function __construct(
+        protected EventManager $eventManager,
+    ) {}
 
-    /**
-     * @param EventManager $eventManager
-     */
-    public function __construct(EventManager $eventManager)
-    {
-        $this->eventManager = $eventManager;
-    }
-
-    /**
-     * @param Entry $package
-     */
-    public function addPackage(Entry $package)
+    public function addPackage(Entry $package): void
     {
         $this->packages[] = $package;
     }
 
-    /**
-     * @param $priorities
-     */
-    public function setSortPriority($priorities)
+    public function setSortPriority(array $priorities): void
     {
         $this->sortPriority = $priorities;
     }
@@ -71,40 +47,39 @@ class DeployManager
      * Highest priority first.
      * Copy gets per default higher priority then others
      */
-    protected function sortPackages()
+    protected function sortPackages(): void
     {
         $sortPriority = $this->sortPriority;
         $getPriorityValue = function (Entry $object) use ($sortPriority) {
-            $result = 100;
-            if (isset($sortPriority[$object->getPackageName()])) {
-                $result = $sortPriority[$object->getPackageName()];
-            } elseif ($object->getDeployStrategy() instanceof Copy || $object->getDeployStrategy() instanceof Move) {
-                $result = 101;
+            $packageName = (string) $object->getPackageName();
+            if (isset($sortPriority[$packageName])) {
+                return $sortPriority[$packageName];
             }
-            return $result;
+
+            if ($object->getDeployStrategy() instanceof Copy) {
+                return 101;
+            }
+
+            return 100;
         };
         usort(
             $this->packages,
-            function ($a, $b) use ($getPriorityValue) {
+            function ($a, $b) use ($getPriorityValue): int {
                 /** @var Entry $a */
                 /** @var Entry $b */
                 $aVal = $getPriorityValue($a);
                 $bVal = $getPriorityValue($b);
-                if ($aVal == $bVal) {
-                    return 0;
-                }
-                return ($aVal > $bVal) ? -1 : 1;
-            }
+                return $bVal <=> $aVal;
+            },
         );
     }
 
     /**
      * Deploy all the queued packages
      */
-    public function doDeploy()
+    public function doDeploy(): void
     {
         $this->sortPackages();
-        /** @var Entry $package */
         foreach ($this->packages as $package) {
             $this->eventManager->dispatch(new PackageDeployEvent('pre-package-deploy', $package));
             $package->getDeployStrategy()->deploy();
@@ -115,7 +90,7 @@ class DeployManager
     /**
      * @return Deploy\Manager\Entry[]
      */
-    public function getEntries()
+    public function getEntries(): array
     {
         return $this->packages;
     }

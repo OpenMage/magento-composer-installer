@@ -15,42 +15,32 @@ class PathTranslationParser implements Parser
      * @var array Variants on each prefix that path mappings are checked
      * against.
      */
-    protected $pathPrefixVariants = array('', './');
+    protected array $pathPrefixVariants = ['', './'];
 
     /**
      * @var array Path mapping prefixes that need to be translated (i.e. to
      * use a public directory as the web server root).
      */
-    protected $pathPrefixTranslations = array();
-
-    /**
-     * @var Parser
-     */
-    protected $parser;
+    protected array $pathPrefixTranslations = [];
 
     /**
      * Constructor. Sets the list of path translations to use.
      *
-     * @param Parser $parser
      * @param array $translations Path translations
      */
-    public function __construct(Parser $parser, array $translations)
+    public function __construct(protected Parser $parser, array $translations)
     {
         $this->pathPrefixTranslations = $this->createPrefixVariants($translations);
-        $this->parser = $parser;
     }
 
     /**
      * Given an array of path mapping translations, combine them with a list
      * of starting variations. This is so that a translation for 'js' will
      * also match path mappings beginning with './js'.
-     *
-     * @param $translations
-     * @return array
      */
-    protected function createPrefixVariants($translations)
+    protected function createPrefixVariants(array $translations): array
     {
-        $newTranslations = array();
+        $newTranslations = [];
         foreach ($translations as $key => $value) {
             foreach ($this->pathPrefixVariants as $variant) {
                 $newTranslations[$variant . $key] = $value;
@@ -71,13 +61,13 @@ class PathTranslationParser implements Parser
      *
      * @return array Updated path mappings
      */
-    public function getMappings()
+    public function getMappings(): array
     {
-        $translatedMappings = array();
+        $translatedMappings = [];
         foreach ($this->parser->getMappings() as $index => $mapping) {
             $translatedMappings[$index] = $mapping;
             foreach ($this->pathPrefixTranslations as $prefix => $translate) {
-                if (strpos($mapping[1], $prefix) === 0) {
+                if (str_starts_with($mapping[1], $prefix)) {
                     // replace the old prefix with the translated version
                     $translatedMappings[$index][1] = $translate . substr($mapping[1], strlen($prefix));
                     // should never need to translate a prefix more than once
