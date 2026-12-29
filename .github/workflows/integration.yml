@@ -31,7 +31,7 @@ jobs:
           ./composer.phar --version
           ./composer.phar install -n --prefer-source
       - name: Run Unit Tests
-        run: ./vendor/bin/phpunit --coverage-clover=coverage.clover --log-junit=junit.xml --testsuite=Unit;
+        run: ./vendor/bin/phpunit --configuration .phpunit.dist.xml --coverage-clover=coverage.clover --log-junit=junit.xml --testsuite=Unit;
       - name: prepare SonarCloud Scan Data
         if: ${{ matrix.php-versions == '8.2' }}
         continue-on-error: true
@@ -76,5 +76,5 @@ jobs:
         #  ./composer.phar --version
         #  ./composer.phar install -n --prefer-source
       - name: Run Fullstack Tests
-        run: ./vendor/bin/phpunit --coverage-clover=coverage.clover --testsuite=Fullstack;
+        run: ./vendor/bin/phpunit --configuration .phpunit.dist.xml --coverage-clover=coverage.clover --testsuite=Fullstack;
 
