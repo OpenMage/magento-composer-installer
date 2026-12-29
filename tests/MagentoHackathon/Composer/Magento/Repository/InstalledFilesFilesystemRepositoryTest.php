@@ -79,7 +79,7 @@ final class InstalledFilesFilesystemRepositoryTest extends TestCase
         file_put_contents($this->filePath, json_encode($data));
         $package = $this->repository->findByPackageName('some-package');
         self::assertEquals($files, $package->getInstalledFiles());
-        self::assertEquals('some-package', $package->getName());
+        self::assertSame('some-package', $package->getName());
         self::assertInstanceOf(\MagentoHackathon\Composer\Magento\InstalledPackage::class, $package);
     }
 
