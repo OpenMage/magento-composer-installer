@@ -68,13 +68,13 @@ jobs:
           ini-values-csv: post_max_size=256M, short_open_tag=On #optional, setup php.ini configuration
           coverage: none #optional, setup coverage driver
           pecl: true #optional, setup PECL
-      - name: Prepare
-        run: |
-          php -v
-          php ./tests/prepare_composer.php
-          chmod +x ./composer.phar
-          ./composer.phar --version
-          ./composer.phar install -n --prefer-source
+      #- name: Prepare
+        #run: |
+        #  php -v
+        #  php ./tests/prepare_composer.php
+        #  chmod +x ./composer.phar
+        #  ./composer.phar --version
+        #  ./composer.phar install -n --prefer-source
       - name: Run Fullstack Tests
         run: ./vendor/bin/phpunit --coverage-clover=coverage.clover --testsuite=Fullstack;
 
