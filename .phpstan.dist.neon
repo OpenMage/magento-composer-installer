@@ -1,0 +1,20 @@
+includes:
+    - .phpstan.dist.baseline.php
+    - phar://phpstan.phar/conf/bleedingEdge.neon
+parameters:
+    phpVersion:
+        min: 80200
+        max: 80599
+    fileExtensions:
+      - php
+    paths:
+        - src
+    excludePaths:
+        - tests/
+        - tests/res/
+    ignoreErrors:
+        -
+            identifier: missingType.iterableValue
+    tmpDir: .cache/.phpstan.cache
+    level: 9
+    treatPhpDocTypesAsCertain: false

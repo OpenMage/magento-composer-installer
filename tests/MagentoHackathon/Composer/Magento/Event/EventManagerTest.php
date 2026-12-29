@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MagentoHackathon\Composer\Magento\Event;
 
 use Composer\EventDispatcher\Event;
@@ -9,54 +11,44 @@ use PHPUnit\Framework\TestCase;
  * Class EventManagerTest
  * @author Aydin Hassan <aydin@hotmail.co.uk>
  */
-class EventManagerTest extends TestCase
+final class EventManagerTest extends TestCase
 {
-    /**
-     * @var EventManager
-     */
-    protected $eventManager;
+    private \MagentoHackathon\Composer\Magento\Event\EventManager $eventManager;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         $this->eventManager = new EventManager();
     }
 
-    public function testListenThrowsExceptionIfArgument2NotCallable()
+    public function testAddListener(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Second argument should be a callable. Got: "NULL"');
-        $this->eventManager->listen('some-event', null);
-    }
-
-    public function testAddListener()
-    {
-        $calls = array();
-        $this->eventManager->listen('some-event', function () use (&$calls) {
+        $calls = [];
+        $this->eventManager->listen('some-event', function () use (&$calls): void {
             $calls[] = 'first';
         });
-        $this->eventManager->listen('some-event', function () use (&$calls) {
+        $this->eventManager->listen('some-event', function () use (&$calls): void {
             $calls[] = 'second';
         });
 
         $this->eventManager->dispatch(new Event('some-event'));
 
-        $this->assertSame(array('first', 'second'), $calls);
+        self::assertSame(['first', 'second'], $calls);
     }
 
-    public function testDispatchReturnsNullIfNoListenersForEvent()
+    public function testDispatchReturnsNullIfNoListenersForEvent(): void
     {
-        $this->assertNull($this->eventManager->dispatch(new Event('no-listeners-for-me')));
+        self::assertNull($this->eventManager->dispatch(new Event('no-listeners-for-me')));
     }
 
-    public function testListenerIsCalledForAppropriateEvent()
+    public function testListenerIsCalledForAppropriateEvent(): void
     {
-        $mockCallback = $this->getMockBuilder('stdClass')->addMethods(array('callback'))->getMock();
-        $mockCallback->expects($this->exactly(2))
+        $mockCallback = $this->getMockBuilder('stdClass')->addMethods(['callback'])->getMock();
+        $mockCallback->expects(self::exactly(2))
             ->method('callback')
-            ->will($this->returnValue(true));
+            ->willReturn(true);
 
-        $this->eventManager->listen('some-event', array($mockCallback, 'callback'));
-        $this->eventManager->listen('some-event', array($mockCallback, 'callback'));
+        $this->eventManager->listen('some-event', [$mockCallback, 'callback']);
+        $this->eventManager->listen('some-event', [$mockCallback, 'callback']);
 
         $this->eventManager->dispatch(new Event('some-event'));
     }

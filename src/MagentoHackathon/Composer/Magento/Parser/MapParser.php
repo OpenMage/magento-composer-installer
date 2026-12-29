@@ -1,34 +1,21 @@
 <?php
-/**
- * Composer Magento Installer
- */
+
+declare(strict_types=1);
 
 namespace MagentoHackathon\Composer\Magento\Parser;
 
 /**
  * Class MapParser
  * @package MagentoHackathon\Composer\Magento\Parser
+ * @see MapParserTest
  */
 class MapParser implements Parser
 {
+    public function __construct(
+        protected array $mappings,
+    ) {}
 
-    /**
-     * @var array
-     */
-    protected $mappings = array();
-
-    /**
-     * @param array $mappings
-     */
-    public function __construct(array $mappings)
-    {
-        $this->mappings = $mappings;
-    }
-
-    /**
-     * @return array
-     */
-    public function getMappings()
+    public function getMappings(): array
     {
         return $this->mappings;
     }

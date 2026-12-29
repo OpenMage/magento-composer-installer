@@ -1,19 +1,13 @@
 <?php
-/**
- *
- *
- *
- *
- */
 
 namespace MagentoHackathon\Composer\Magento;
 
-use Composer\Config;
-use Composer\DependencyResolver\Rule;
 use Composer\Installer;
 use Composer\Package\AliasPackage;
 use Composer\Script\Event;
 use Composer\Installer\PackageEvent;
+use Exception;
+use FilesystemIterator;
 use MagentoHackathon\Composer\Helper;
 use MagentoHackathon\Composer\Magento\Event\EventManager;
 use MagentoHackathon\Composer\Magento\Event\PackageDeployEvent;
@@ -34,71 +28,48 @@ use Composer\Plugin\PluginInterface;
 use Composer\EventDispatcher\EventSubscriberInterface;
 use Composer\Script\ScriptEvents;
 use Composer\Util\Filesystem;
+use SplFileInfo;
 use Symfony\Component\Process\Process;
 use Composer\DependencyResolver\Operation\UpdateOperation;
 
+/**
+ * @see PluginTest
+ */
 class Plugin implements PluginInterface, EventSubscriberInterface
 {
     /**
      * The type of packages this plugin supports
      */
-    const PACKAGE_TYPE = 'magento-module';
+    public const PACKAGE_TYPE = 'magento-module';
 
-    const VENDOR_DIR_KEY = 'vendor-dir';
+    public const VENDOR_DIR_KEY = 'vendor-dir';
 
-    const BIN_DIR_KEY = 'bin-dir';
+    public const BIN_DIR_KEY = 'bin-dir';
 
-    const THESEER_AUTOLOAD_EXEC_BIN_PATH = '/phpab';
+    public const THESEER_AUTOLOAD_EXEC_BIN_PATH = '/phpab';
 
-    const THESEER_AUTOLOAD_EXEC_REL_PATH = '/theseer/autoload/composer/bin/phpab';
+    public const THESEER_AUTOLOAD_EXEC_REL_PATH = '/theseer/autoload/composer/bin/phpab';
 
-    /**
-     * @var IOInterface
-     */
-    protected $io;
+    protected IOInterface $io;
 
-    /**
-     * @var ProjectConfig
-     */
-    protected $config;
+    protected ProjectConfig $config;
 
-    /**
-     * @var DeployManager
-     */
-    protected $deployManager;
+    protected DeployManager $deployManager;
 
-    /**
-     * @var Composer
-     */
-    protected $composer;
+    protected Composer $composer;
 
-    /**
-     * @var Filesystem
-     */
-    protected $filesystem;
+    protected Filesystem $filesystem;
 
-    /**
-     * @var EntryFactory
-     */
-    protected $entryFactory;
+    protected EntryFactory $entryFactory;
 
-    /**
-     * @var EventManager
-     */
-    private $eventManager;
+    private ?EventManager $eventManager = null;
 
-    /**
-     * @var ModuleManager
-     */
-    private $moduleManager;
+    private ?ModuleManager $moduleManager = null;
 
     /**
      * init the DeployManager
-     *
-     * @param Composer    $composer
-     * @param IOInterface $io
      */
-    protected function initDeployManager(Composer $composer, IOInterface $io, EventManager $eventManager)
+    protected function initDeployManager(Composer $composer, IOInterface $io, EventManager $eventManager): void
     {
         $this->deployManager = new DeployManager($eventManager);
         $this->deployManager->setSortPriority($this->getSortPriority($composer));
@@ -106,20 +77,20 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         $this->applyEvents($eventManager);
     }
 
-    protected function applyEvents(EventManager $eventManager)
+    protected function applyEvents(EventManager $eventManager): void
     {
 
         if ($this->config->hasAutoAppendGitignore()) {
             $gitIgnoreLocation = sprintf('%s/.gitignore', $this->config->getMagentoRootDir());
             $gitIgnore = new GitIgnoreListener(new GitIgnore($gitIgnoreLocation));
 
-            $eventManager->listen('post-package-deploy', [$gitIgnore, 'addNewInstalledFiles']);
-            $eventManager->listen('post-package-uninstall', [$gitIgnore, 'removeUnInstalledFiles']);
+            $eventManager->listen('post-package-deploy', $gitIgnore->addNewInstalledFiles(...));
+            $eventManager->listen('post-package-uninstall', $gitIgnore->removeUnInstalledFiles(...));
         }
 
         $io = $this->io;
         if ($this->io->isDebug()) {
-            $eventManager->listen('pre-package-deploy', function (PackageDeployEvent $event) use ($io) {
+            $eventManager->listen('pre-package-deploy', function (PackageDeployEvent $event) use ($io): void {
                 $io->write('Start magento deploy for ' . $event->getDeployEntry()->getPackageName());
             });
         }
@@ -127,27 +98,19 @@ class Plugin implements PluginInterface, EventSubscriberInterface
 
     /**
      * get Sort Priority from extra Config
-     *
-     * @param \Composer\Composer $composer
-     *
-     * @return array
      */
-    private function getSortPriority(Composer $composer)
+    private function getSortPriority(Composer $composer): array
     {
+        /** @var array<string, null|non-empty-array> $extra */
         $extra = $composer->getPackage()->getExtra();
 
-        return isset($extra[ProjectConfig::SORT_PRIORITY_KEY])
-            ? $extra[ProjectConfig::SORT_PRIORITY_KEY]
-            : array();
+        return $extra[ProjectConfig::SORT_PRIORITY_KEY] ?? [];
     }
 
     /**
      * Apply plugin modifications to composer
-     *
-     * @param Composer    $composer
-     * @param IOInterface $io
      */
-    public function activate(Composer $composer, IOInterface $io)
+    public function activate(Composer $composer, IOInterface $io): void
     {
         $this->io = $io;
         $this->composer = $composer;
@@ -162,7 +125,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         $this->entryFactory = new EntryFactory(
             $this->config,
             new DeploystrategyFactory($this->config),
-            new PathTranslationParserFactory(new ParserFactory($this->config), $this->config)
+            new PathTranslationParserFactory(new ParserFactory($this->config), $this->config),
         );
 
         $this->initDeployManager($composer, $io, $this->getEventManager());
@@ -171,25 +134,13 @@ class Plugin implements PluginInterface, EventSubscriberInterface
 
     /**
      * Deactivate plugin
-     *
-     * @param Composer    $composer
-     * @param IOInterface $io
      */
-    public function deactivate(Composer $composer, IOInterface $io)
-    {
-
-    }
+    public function deactivate(Composer $composer, IOInterface $io) {}
 
     /**
      * Uninstall plugin
-     *
-     * @param Composer    $composer
-     * @param IOInterface $io
      */
-    public function uninstall(Composer $composer, IOInterface $io)
-    {
-
-    }
+    public function uninstall(Composer $composer, IOInterface $io) {}
 
     /**
      * Returns an array of event names this subscriber wants to listen to.
@@ -209,53 +160,53 @@ class Plugin implements PluginInterface, EventSubscriberInterface
      *
      * @return array The event names to listen to
      */
-    public static function getSubscribedEvents()
+    public static function getSubscribedEvents(): array
     {
-        return array(
-            Installer\PackageEvents::PRE_PACKAGE_UPDATE => array(
-                array('onPackageUpdate', 0),
-            ),
-            ScriptEvents::POST_INSTALL_CMD => array(
-                array('onNewCodeEvent', 0),
-            ),
-            ScriptEvents::POST_UPDATE_CMD  => array(
-                array('onNewCodeEvent', 0),
-            ),
-        );
+        return [
+            Installer\PackageEvents::PRE_PACKAGE_UPDATE => [
+                ['onPackageUpdate', 0],
+            ],
+            ScriptEvents::POST_INSTALL_CMD => [
+                ['onNewCodeEvent', 0],
+            ],
+            ScriptEvents::POST_UPDATE_CMD  => [
+                ['onNewCodeEvent', 0],
+            ],
+        ];
     }
 
     /**
      * event listener is named this way, as it listens for events leading to changed code files
-     *
-     * @param Event $event
      */
-    public function onNewCodeEvent(Event $event)
+    public function onNewCodeEvent(Event $event): void
     {
 
-        $packageTypeToMatch = static::PACKAGE_TYPE;
         $magentoModules = array_filter(
             $this->composer->getRepositoryManager()->getLocalRepository()->getPackages(),
-            function (PackageInterface $package) use ($packageTypeToMatch) {
+            function (PackageInterface $package): bool {
+                $packageTypeToMatch = static::PACKAGE_TYPE;
                 if ($package instanceof AliasPackage) {
                     return false;
                 }
                 return $package->getType() === $packageTypeToMatch;
-            }
+            },
         );
 
         if ($this->composer->getPackage()->getType() === static::PACKAGE_TYPE
-            && $this->config->getIncludeRootPackage() === true
+            && $this->config->getIncludeRootPackage()
         ) {
             $magentoModules[] = $this->composer->getPackage();
         }
 
-        $vendorDir = rtrim($this->composer->getConfig()->get(self::VENDOR_DIR_KEY), '/');
+        /** @var string $vendorDir */
+        $vendorDir = $this->composer->getConfig()->get(self::VENDOR_DIR_KEY);
+        $vendorDir = rtrim($vendorDir, '/');
 
         Helper::initMagentoRootDir(
             $this->config,
             $this->io,
             $this->filesystem,
-            $vendorDir
+            $vendorDir,
         );
 
         if ($event->isDevMode()) {
@@ -266,9 +217,9 @@ class Plugin implements PluginInterface, EventSubscriberInterface
 
         if (in_array('--redeploy', $event->getArguments())) {
             $this->writeDebug('remove all deployed modules');
-            $this->getModuleManager()->updateInstalledPackages(array());
+            $this->getModuleManager()->updateInstalledPackages([]);
         }
-        $this->writeDebug('start magento module deploy via moduleManager');
+        $this->writeDebug('start OpenMage module deploy via moduleManager');
         $magentoModules = array_values($magentoModules);
         $this->getModuleManager()->updateInstalledPackages($magentoModules);
         $this->deployLibraries();
@@ -278,23 +229,26 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         try {
             $patcher->patch();
         } catch (\DomainException $e) {
-            $this->io->write('<comment>'.$e->getMessage().'</comment>');
+            $this->io->write('<comment>' . $e->getMessage() . '</comment>');
         }
     }
 
-    public function onPackageUpdate(PackageEvent $event)
+    /**
+     * @throws Exception
+     */
+    public function onPackageUpdate(PackageEvent $event): void
     {
         /** @var UpdateOperation $operation */
         $operation = $event->getOperation();
         if (
             $operation->getInitialPackage() &&
-            $operation->getInitialPackage()->getName() === 'magento-hackathon/magento-composer-installer'
+            $operation->getInitialPackage()->getName() === 'openmage/magento-composer-installer'
         ) {
-            throw new \Exception(
-                'Dont update the "magento-hackathon/magento-composer-installer" with active plugins.'
+            throw new Exception(
+                'Dont update the "openmage/magento-composer-installer" with active plugins.'
                 . PHP_EOL .
                 'Consult the documentation on how to update the Installer' . PHP_EOL .
-                'https://github.com/Cotya/magento-composer-installer#update-the-installer' . PHP_EOL
+                'https://github.com/Cotya/magento-composer-installer#update-the-installer' . PHP_EOL,
             );
         }
     }
@@ -302,21 +256,20 @@ class Plugin implements PluginInterface, EventSubscriberInterface
     /**
      * test configured repositories and give message about adding recommended ones
      */
-    protected function suggestComposerRepositories()
+    protected function suggestComposerRepositories(): void
     {
         $foundFiregento = false;
-        $foundMagento   = false;
 
         foreach ($this->config->getComposerRepositories() as $repository) {
-            if (!isset($repository["type"]) || $repository["type"] !== "composer") {
+            if (!isset($repository['type']) || $repository['type'] !== 'composer') {
                 continue;
             }
-            if (strpos($repository["url"], "packages.firegento.com") !== false) {
+            if (str_contains($repository['url'], 'packages.firegento.com')) {
                 $foundFiregento = true;
             }
         };
-        $message1 = "<comment>you may want to add the %s repository to composer.</comment>";
-        $message2 = "<comment>add it with:</comment> composer.phar config -g repositories.%s composer %s";
+        $message1 = '<comment>you may want to add the %s repository to composer.</comment>';
+        $message2 = '<comment>add it with:</comment> composer.phar config -g repositories.%s composer %s';
         if (!$foundFiregento) {
             $this->io->write(sprintf($message1, 'packages.firegento.com'));
             $this->io->write(sprintf($message2, 'firegento', 'https://packages.firegento.com'));
@@ -326,20 +279,21 @@ class Plugin implements PluginInterface, EventSubscriberInterface
     /**
      * deploy Libraries
      */
-    protected function deployLibraries()
+    protected function deployLibraries(): void
     {
         $packages = $this->composer->getRepositoryManager()->getLocalRepository()->getPackages();
-        $autoloadDirectories = array();
+        $autoloadDirectories = [];
 
         $libraryPath = $this->config->getLibraryPath();
 
-        if ($libraryPath === null) {
-            $this->writeDebug('jump over deployLibraries as no Magento libraryPath is set');
-
+        if (!is_string($libraryPath)) {
+            $this->writeDebug('jump over deployLibraries as no OpenMage libraryPath is set');
             return;
         }
 
-        $vendorDir = rtrim($this->composer->getConfig()->get(self::VENDOR_DIR_KEY), '/');
+        /** @var string $vendorDir */
+        $vendorDir = $this->composer->getConfig()->get(self::VENDOR_DIR_KEY);
+        $vendorDir = rtrim($vendorDir, '/');
 
         $this->filesystem->removeDirectory($libraryPath);
         $this->filesystem->ensureDirectoryExists($libraryPath);
@@ -350,11 +304,9 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             if ($packageConfig === null) {
                 continue;
             }
-            if (!isset($packageConfig['autoload'])) {
-                $packageConfig['autoload'] = array('/');
-            }
+            $packageConfig['autoload'] ??= ['/'];
             foreach ($packageConfig['autoload'] as $path) {
-                $autoloadDirectories[] = $libraryPath . '/' . $package->getName() . "/" . $path;
+                $autoloadDirectories[] = $libraryPath . '/' . $package->getName() . '/' . $path;
             }
             $this->writeDebug(sprintf('Magento deployLibraries executed for %s', $package->getName()));
 
@@ -376,23 +328,23 @@ class Plugin implements PluginInterface, EventSubscriberInterface
 
     /**
      * return the autoload generator binary path or false if not found
-     *
-     * @return bool|string
      */
-    protected function getTheseerAutoloadExecutable()
+    protected function getTheseerAutoloadExecutable(): false|string
     {
-        $executable = $this->composer->getConfig()->get(self::BIN_DIR_KEY)
-            . self::THESEER_AUTOLOAD_EXEC_BIN_PATH;
+        /** @var string $executable */
+        $executable = $this->composer->getConfig()->get(self::BIN_DIR_KEY);
+        $executable .= self::THESEER_AUTOLOAD_EXEC_BIN_PATH;
 
         if (!file_exists($executable)) {
-            $executable = $this->composer->getConfig()->get(self::VENDOR_DIR_KEY)
-                . self::THESEER_AUTOLOAD_EXEC_REL_PATH;
+            /** @var string $executable */
+            $executable = $this->composer->getConfig()->get(self::VENDOR_DIR_KEY);
+            $executable .= self::THESEER_AUTOLOAD_EXEC_REL_PATH;
         }
 
         if (!file_exists($executable)) {
             $this->writeDebug(
                 'Magento deployLibraries autoload generator not available, you should require "theseer/autoload"',
-                $executable
+                $executable,
             );
 
             return false;
@@ -403,13 +355,8 @@ class Plugin implements PluginInterface, EventSubscriberInterface
 
     /**
      * get Theseer Autoload Generator Params
-     *
-     * @param string $libraryPath
-     * @param array  $autoloadDirectories
-     *
-     * @return string
      */
-    protected function getTheseerAutoloadParams($libraryPath, $autoloadDirectories)
+    protected function getTheseerAutoloadParams(string $libraryPath, array $autoloadDirectories): string
     {
         // @todo  --blacklist 'test\\\\*'
         return " -b {$libraryPath} -o {$libraryPath}/autoload.php  " . implode(' ', $autoloadDirectories);
@@ -422,16 +369,14 @@ class Plugin implements PluginInterface, EventSubscriberInterface
      * which requires this solution.
      *
      * copied from \Composer\Util\Filesystem::copyThenRemove and removed the remove part
-     *
-     * @param string $source
-     * @param string $target
      */
-    protected function copyRecursive($source, $target)
+    protected function copyRecursive(string $source, string $target): void
     {
-        $it = new RecursiveDirectoryIterator($source, RecursiveDirectoryIterator::SKIP_DOTS);
+        $it = new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS);
         $ri = new RecursiveIteratorIterator($it, RecursiveIteratorIterator::SELF_FIRST);
         $this->filesystem->ensureDirectoryExists($target);
 
+        /** @var SplFileInfo $file */
         foreach ($ri as $file) {
             $targetPath = $target . DIRECTORY_SEPARATOR . $ri->getSubPathName();
             if ($file->isDir()) {
@@ -444,10 +389,8 @@ class Plugin implements PluginInterface, EventSubscriberInterface
 
     /**
      * print Debug Message
-     *
-     * @param $message
      */
-    private function writeDebug($message, $varDump = null)
+    private function writeDebug(string $message, mixed $varDump = null): void
     {
         if ($this->io->isDebug()) {
             $this->io->write($message);
@@ -458,45 +401,37 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         }
     }
 
-    /**
-     * @param PackageInterface $package
-     * @return string
-     */
-    public function getPackageInstallPath(PackageInterface $package)
+    public function getPackageInstallPath(PackageInterface $package): string
     {
-        $vendorDir = realpath(rtrim($this->composer->getConfig()->get('vendor-dir'), '/'));
+        /** @var string $vendorDir */
+        $vendorDir = $this->composer->getConfig()->get('vendor-dir');
+        $vendorDir = realpath(rtrim($vendorDir, '/'));
         return sprintf('%s/%s', $vendorDir, $package->getPrettyName());
     }
 
-    /**
-     * @return EventManager
-     */
-    protected function getEventManager()
+    protected function getEventManager(): EventManager
     {
-        if (null === $this->eventManager) {
-            $this->eventManager = new EventManager;
-        }
+        $this->eventManager ??= new EventManager();
 
         return $this->eventManager;
     }
 
-    /**
-     * @return ModuleManager
-     */
-    protected function getModuleManager()
+    protected function getModuleManager(): ModuleManager
     {
-        if (null === $this->moduleManager) {
-            $this->moduleManager = new ModuleManager(
-                new InstalledPackageFileSystemRepository(
-                    rtrim($this->composer->getConfig()->get(self::VENDOR_DIR_KEY), '/') . '/installed.json',
-                    new InstalledPackageDumper()
-                ),
-                $this->getEventManager(),
-                $this->config,
-                new UnInstallStrategy($this->filesystem, $this->config->getMagentoRootDir()),
-                new InstallStrategyFactory($this->config, new ParserFactory($this->config))
-            );
-        }
+        /** @var string $vendorDir */
+        $vendorDir = $this->composer->getConfig()->get(self::VENDOR_DIR_KEY);
+        $vendorDir = rtrim($vendorDir, '/');
+
+        $this->moduleManager ??= new ModuleManager(
+            new InstalledPackageFileSystemRepository(
+                $vendorDir . '/installed.json',
+                new InstalledPackageDumper(),
+            ),
+            $this->getEventManager(),
+            $this->config,
+            new UnInstallStrategy($this->filesystem, $this->config->getMagentoRootDir()),
+            new InstallStrategyFactory($this->config, new ParserFactory($this->config)),
+        );
 
         return $this->moduleManager;
     }

@@ -1,14 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MagentoHackathon\Composer\Magento;
 
-use Composer\Package\AliasPackage;
 use Composer\Package\Package;
-use MagentoHackathon\Composer\Magento\Deploystrategy\None;
 use MagentoHackathon\Composer\Magento\Event\EventManager;
 use MagentoHackathon\Composer\Magento\Factory\InstallStrategyFactory;
-use MagentoHackathon\Composer\Magento\Factory\ParserFactory;
+use MagentoHackathon\Composer\Magento\Factory\ParserFactoryInterface;
+use MagentoHackathon\Composer\Magento\Parser\Parser;
 use MagentoHackathon\Composer\Magento\Repository\InstalledPackageFileSystemRepository;
+use MagentoHackathon\Composer\Magento\UnInstallStrategy\UnInstallStrategyInterface;
 use org\bovigo\vfs\vfsStream;
 use PHPUnit\Framework\TestCase;
 
@@ -17,163 +19,156 @@ use PHPUnit\Framework\TestCase;
  * @package MagentoHackathon\Composer\Magento
  * @author  Aydin Hassan <aydin@hotmail.co.uk>
  */
-class ModuleManagerTest extends TestCase
+final class ModuleManagerTest extends TestCase
 {
-    /**
-     * @var ModuleManager
-     */
-    protected $moduleManager;
-    protected $installedPackageRepository;
-    protected $unInstallStrategy;
-    protected $installStrategyFactory;
+    private ModuleManager $moduleManager;
+    private InstalledPackageFileSystemRepository $installedPackageRepository;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         vfsStream::setup('root');
         $this->installedPackageRepository = new InstalledPackageFileSystemRepository(
             vfsStream::url('root/installed.json'),
-            new InstalledPackageDumper()
+            new InstalledPackageDumper(),
         );
 
-        $config = new ProjectConfig(array(), array('config' => array('vendor-dir' => 'vendor')));
-        $this->unInstallStrategy =
-            $this->createMock('MagentoHackathon\Composer\Magento\UnInstallStrategy\UnInstallStrategyInterface');
+        $config = new ProjectConfig([], ['config' => ['vendor-dir' => 'vendor']]);
 
-        $parserFactory = $this->createMock('MagentoHackathon\Composer\Magento\Factory\ParserFactoryInterface');
+        $parserFactory = $this->createMock(ParserFactoryInterface::class);
         $parserFactory
-            ->expects($this->any())
+            ->expects(self::any())
             ->method('make')
-            ->will($this->returnValue(new None('src', 'dest')));
+            ->willReturn(self::createStub(Parser::class));
 
-        $this->installStrategyFactory = new InstallStrategyFactory($config, $parserFactory);
+        $installStrategyFactory = new InstallStrategyFactory($config, $parserFactory);
         $this->moduleManager = new ModuleManager(
             $this->installedPackageRepository,
-            new EventManager,
+            new EventManager(),
             $config,
-            $this->unInstallStrategy,
-            $this->installStrategyFactory
+            self::createStub(UnInstallStrategyInterface::class),
+            $installStrategyFactory,
         );
     }
 
-    public function testPackagesRemovedFromComposerAreMarkedForUninstall()
+    public function testPackagesRemovedFromComposerAreMarkedForUninstall(): void
     {
-        $composerInstalledPackages = array(
-            new Package("vendor/package1", "1.0.0", "vendor/package1")
-        );
+        $composerInstalledPackages = [
+            new Package('vendor/package1', '1.0.0', 'vendor/package1'),
+        ];
 
-        $installedMagentoPackages = array(
-            new InstalledPackage("vendor/package1", "1.0.0", array()),
-            new InstalledPackage("vendor/package2", "1.0.0", array()),
-        );
+        $installedMagentoPackages = [
+            new InstalledPackage('vendor/package1', '1.0.0', []),
+            new InstalledPackage('vendor/package2', '1.0.0', []),
+        ];
 
         $this->installedPackageRepository->add($installedMagentoPackages[0]);
         $this->installedPackageRepository->add($installedMagentoPackages[1]);
 
         $result = $this->moduleManager->updateInstalledPackages($composerInstalledPackages);
 
-        $this->assertEmpty($result[1]);
-        $this->assertSame(array($installedMagentoPackages[1]), array_values($result[0]));
+        self::assertEmpty($result[1]);
+        self::assertSame([$installedMagentoPackages[1]], array_values($result[0]));
     }
 
-    public function testPackagesNotInstalledAreMarkedForInstall()
+    public function testPackagesNotInstalledAreMarkedForInstall(): void
     {
-        $composerInstalledPackages = array(
-            new Package("vendor/package1", "1.0.0", "vendor/package1")
-        );
+        $composerInstalledPackages = [
+            new Package('vendor/package1', '1.0.0', 'vendor/package1'),
+        ];
 
         $result = $this->moduleManager->updateInstalledPackages($composerInstalledPackages);
-        $this->assertEmpty($result[0]);
-        $this->assertSame(array($composerInstalledPackages[0]), $result[1]);
+        self::assertEmpty($result[0]);
+        self::assertSame([$composerInstalledPackages[0]], $result[1]);
     }
 
-    public function testUpdatedPackageIsMarkedForUninstallAndReInstall()
+    public function testUpdatedPackageIsMarkedForUninstallAndReInstall(): void
     {
-        $composerInstalledPackages = array(
-            new Package("vendor/package1", "1.1.0", "vendor/package1")
-        );
+        $composerInstalledPackages = [
+            new Package('vendor/package1', '1.1.0', 'vendor/package1'),
+        ];
 
-        $installedMagentoPackages = array(
-            new InstalledPackage("vendor/package1", "1.0.0", array()),
-        );
+        $installedMagentoPackages = [
+            new InstalledPackage('vendor/package1', '1.0.0', []),
+        ];
 
         $this->installedPackageRepository->add($installedMagentoPackages[0]);
 
         $result = $this->moduleManager->updateInstalledPackages($composerInstalledPackages);
-        $this->assertSame(array($installedMagentoPackages[0]), $result[0]);
-        $this->assertSame(array($composerInstalledPackages[0]), $result[1]);
+        self::assertSame([$installedMagentoPackages[0]], $result[0]);
+        self::assertSame([$composerInstalledPackages[0]], $result[1]);
     }
 
-    public function testMultipleInstallsAndUnInstalls()
+    public function testMultipleInstallsAndUnInstalls(): void
     {
-        $composerInstalledPackages = array(
-            new Package("vendor/package1", "1.1.0", "vendor/package1"),
-            new Package("vendor/package2", "1.1.0", "vendor/package2"),
-        );
+        $composerInstalledPackages = [
+            new Package('vendor/package1', '1.1.0', 'vendor/package1'),
+            new Package('vendor/package2', '1.1.0', 'vendor/package2'),
+        ];
 
-        $installedMagentoPackages = array(
-            new InstalledPackage("vendor/package1", "1.0.0", array()),
-            new InstalledPackage("vendor/package2", "1.0.0", array()),
-        );
-
-        $this->installedPackageRepository->add($installedMagentoPackages[0]);
-        $this->installedPackageRepository->add($installedMagentoPackages[1]);
-
-        $result = $this->moduleManager->updateInstalledPackages($composerInstalledPackages);
-        $this->assertSame($installedMagentoPackages, $result[0]);
-        $this->assertSame($composerInstalledPackages, $result[1]);
-    }
-
-    public function testEmptyComposerInstalledPackages()
-    {
-        $installedMagentoPackages = array(
-            new InstalledPackage("vendor/package1", "1.0.0", array()),
-            new InstalledPackage("vendor/package2", "1.0.0", array()),
-        );
+        $installedMagentoPackages = [
+            new InstalledPackage('vendor/package1', '1.0.0', []),
+            new InstalledPackage('vendor/package2', '1.0.0', []),
+        ];
 
         $this->installedPackageRepository->add($installedMagentoPackages[0]);
         $this->installedPackageRepository->add($installedMagentoPackages[1]);
 
-        $result = $this->moduleManager->updateInstalledPackages(array());
-        $this->assertSame($installedMagentoPackages, $result[0]);
-        $this->assertEmpty($result[1]);
+        $result = $this->moduleManager->updateInstalledPackages($composerInstalledPackages);
+        self::assertSame($installedMagentoPackages, $result[0]);
+        self::assertSame($composerInstalledPackages, $result[1]);
     }
 
-    public function testDevMasterAndLikeVersionsTriggerReInstallOnNewVersions()
+    public function testEmptyComposerInstalledPackages(): void
     {
-        $packageOld = new Package("vendor/package", "9999999-dev", "vendor/package");
-        $packageOld->setSourceReference("7a120f9589db758b626f3b7011e4ab922239f1f4");
+        $installedMagentoPackages = [
+            new InstalledPackage('vendor/package1', '1.0.0', []),
+            new InstalledPackage('vendor/package2', '1.0.0', []),
+        ];
 
-        $packageNew = new Package("vendor/package", "9999999-dev", "vendor/package");
-        $packageNew->setSourceReference("aeb485dc658ac02c2136200a592bcdc5ee1ea9f9");
+        $this->installedPackageRepository->add($installedMagentoPackages[0]);
+        $this->installedPackageRepository->add($installedMagentoPackages[1]);
 
-        $this->assertCount(0, $this->installedPackageRepository->findAll());
+        $result = $this->moduleManager->updateInstalledPackages([]);
+        self::assertSame($installedMagentoPackages, $result[0]);
+        self::assertEmpty($result[1]);
+    }
+
+    public function testDevMasterAndLikeVersionsTriggerReInstallOnNewVersions(): void
+    {
+        $packageOld = new Package('vendor/package', '9999999-dev', 'vendor/package');
+        $packageOld->setSourceReference('7a120f9589db758b626f3b7011e4ab922239f1f4');
+
+        $packageNew = new Package('vendor/package', '9999999-dev', 'vendor/package');
+        $packageNew->setSourceReference('aeb485dc658ac02c2136200a592bcdc5ee1ea9f9');
+
+        self::assertCount(0, $this->installedPackageRepository->findAll());
         $this->moduleManager->updateInstalledPackages([$packageOld]);
 
-        $this->assertCount(1, $this->installedPackageRepository->findAll());
-        $this->assertEquals(
+        self::assertCount(1, $this->installedPackageRepository->findAll());
+        self::assertSame(
             '9999999-dev-7a120f9589db758b626f3b7011e4ab922239f1f4',
-            $this->installedPackageRepository->findByPackageName('vendor/package')->getVersion()
+            $this->installedPackageRepository->findByPackageName('vendor/package')->getVersion(),
         );
 
         $this->moduleManager->updateInstalledPackages([$packageNew]);
 
-        $this->assertCount(1, $this->installedPackageRepository->findAll());
-        $this->assertEquals(
+        self::assertCount(1, $this->installedPackageRepository->findAll());
+        self::assertSame(
             '9999999-dev-aeb485dc658ac02c2136200a592bcdc5ee1ea9f9',
-            $this->installedPackageRepository->findByPackageName('vendor/package')->getVersion()
+            $this->installedPackageRepository->findByPackageName('vendor/package')->getVersion(),
         );
     }
 
-    public function testPackageCaseDoesNotAffectModuleComparisons()
+    public function testPackageCaseDoesNotAffectModuleComparisons(): void
     {
-        $this->assertCount(0, $this->installedPackageRepository->findAll());
+        self::assertCount(0, $this->installedPackageRepository->findAll());
 
         $package = new Package('openmage-module-fostering/kreativkonzentrat_glossary', '0.5.0', '0.5.0');
         $this->moduleManager->updateInstalledPackages([$package]);
 
-        $this->assertCount(1, $this->installedPackageRepository->findAll());
+        self::assertCount(1, $this->installedPackageRepository->findAll());
 
         $this->moduleManager->updateInstalledPackages([$package]);
-        $this->assertCount(1, $this->installedPackageRepository->findAll());
+        self::assertCount(1, $this->installedPackageRepository->findAll());
     }
 }

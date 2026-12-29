@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MagentoHackathon\Composer\Magento;
 
 /**
@@ -9,61 +11,28 @@ namespace MagentoHackathon\Composer\Magento;
  */
 class InstalledPackage
 {
-    /**
-     * @var string
-     */
-    protected $name;
+    public function __construct(
+        protected string $name,
+        protected string $version,
+        protected array $installedFiles,
+    ) {}
 
-    /**
-     * @var string
-     */
-    protected $version;
-
-    /**
-     * @var array
-     */
-    protected $installedFiles;
-
-    /**
-     * @param string $name
-     * @param string $version
-     * @param array $files
-     */
-    public function __construct($name, $version, array $files)
-    {
-        $this->name = $name;
-        $this->installedFiles = $files;
-        $this->version = $version;
-    }
-
-    /**
-     * @return string
-     */
-    public function getName()
+    public function getName(): string
     {
         return $this->name;
     }
 
-    /**
-     * @return string
-     */
-    public function getVersion()
+    public function getVersion(): string
     {
         return $this->version;
     }
 
-    /**
-     * @return string
-     */
-    public function getUniqueName()
+    public function getUniqueName(): string
     {
         return sprintf('%s-%s', $this->getName(), $this->getVersion());
     }
 
-    /**
-     * @return array
-     */
-    public function getInstalledFiles()
+    public function getInstalledFiles(): array
     {
         return $this->installedFiles;
     }

@@ -2,6 +2,7 @@
 
 namespace MagentoHackathon\Composer\Magento\Repository;
 
+use Exception;
 use MagentoHackathon\Composer\Magento\InstalledPackage;
 use MagentoHackathon\Composer\Magento\InstalledPackageDumper;
 
@@ -12,40 +13,28 @@ use MagentoHackathon\Composer\Magento\InstalledPackageDumper;
  */
 class InstalledPackageFileSystemRepository implements InstalledPackageRepositoryInterface
 {
+    /**
+     * Path to state file
+     */
+    protected string $filePath;
+
+    protected array $packages = [];
 
     /**
-     * @var string Path to state file
+     * Flag to indicate if we have read the existing file
      */
-    protected $filePath;
+    protected bool $isLoaded = false;
 
     /**
-     * @var array
+     * Flag to indicate if we need to write once we are finished
      */
-    protected $packages = array();
-
-    /**
-     * @var bool Flag to indicate if we have read the existing file
-     */
-    protected $isLoaded = false;
-
-    /**
-     * @var bool Flag to indicate if we need to write once we are finished
-     */
-    protected $hasChanges = false;
-
-    /**
-     * @var InstalledPackageDumper
-     */
-    protected $dumper;
+    protected bool $hasChanges = false;
 
     /**
      * If file exists, check its readable
      * Check in any case that it's writeable
-     *
-     * @param string $filePath
-     * @param InstalledPackageDumper $dumper
      */
-    public function __construct($filePath, InstalledPackageDumper $dumper)
+    public function __construct(string $filePath, protected InstalledPackageDumper $dumper)
     {
         if (file_exists($filePath) && !is_writable($filePath)) {
             throw new \InvalidArgumentException(sprintf('File "%s" is not writable', $filePath));
@@ -60,24 +49,21 @@ class InstalledPackageFileSystemRepository implements InstalledPackageRepository
         }
 
         $this->filePath = $filePath;
-        $this->dumper = $dumper;
     }
 
     /**
      * @return array
      */
-    public function findAll()
+    public function findAll(): array
     {
         $this->load();
         return $this->packages;
     }
 
     /**
-     * @param string $packageName
-     * @return InstalledPackage
-     * @throws \Exception
+     * @throws Exception
      */
-    public function findByPackageName($packageName)
+    public function findByPackageName(string $packageName): InstalledPackage
     {
         $this->load();
         foreach ($this->packages as $package) {
@@ -86,18 +72,14 @@ class InstalledPackageFileSystemRepository implements InstalledPackageRepository
             }
         }
 
-        throw new \Exception(sprintf('Package Installed Files for: "%s" not found', $packageName));
+        throw new Exception(sprintf('Package Installed Files for: "%s" not found', $packageName));
     }
 
     /**
      * If version specified, perform a strict check,
      * which only returns true if repository has the package in the specified version
-     *
-     * @param string $packageName
-     * @param string $version
-     * @return bool
      */
-    public function has($packageName, $version = null)
+    public function has(string $packageName, ?string $version = null): bool
     {
         $this->load();
         try {
@@ -108,35 +90,33 @@ class InstalledPackageFileSystemRepository implements InstalledPackageRepository
             }
 
             return $package->getVersion() === $version;
-        } catch (\Exception $e) {
+        } catch (Exception) {
             return false;
         }
     }
 
     /**
-     * @param InstalledPackage $package
-     * @throws \Exception
+     * @throws Exception
      */
-    public function add(InstalledPackage $package)
+    public function add(InstalledPackage $package): void
     {
         $this->load();
 
         try {
             $this->findByPackageName($package->getName());
-        } catch (\Exception $e) {
+        } catch (Exception) {
             $this->packages[] = $package;
             $this->hasChanges = true;
             return;
         }
 
-        throw new \Exception(sprintf('Package: "%s" is already installed', $package->getName()));
+        throw new Exception(sprintf('Package: "%s" is already installed', $package->getName()));
     }
 
     /**
-     * @param InstalledPackage $package
-     * @throws \Exception
+     * @throws Exception
      */
-    public function remove(InstalledPackage $package)
+    public function remove(InstalledPackage $package): void
     {
         $this->load();
 
@@ -148,18 +128,17 @@ class InstalledPackageFileSystemRepository implements InstalledPackageRepository
             }
         }
 
-        throw new \Exception(sprintf('Package: "%s" not found', $package->getName()));
+        throw new Exception(sprintf('Package: "%s" not found', $package->getName()));
     }
 
     /**
      * Load the Mappings File
-     *
-     * @return array
      */
-    private function load()
+    private function load(): void
     {
         if (!$this->isLoaded && file_exists($this->filePath)) {
-            $data = json_decode(file_get_contents($this->filePath), true);
+            /** @var array[] $data */
+            $data = json_decode((string) file_get_contents($this->filePath), true);
 
             foreach ($data as $installedPackageData) {
                 $this->packages[] = $this->dumper->restore($installedPackageData);
@@ -174,12 +153,12 @@ class InstalledPackageFileSystemRepository implements InstalledPackageRepository
      * - you don't call save after adding an entry to the database
      * and at the same time, do want to perform IO for each package addition/removal.
      *
-     * Also I don't like enforcing the consumer to call save and load.
+     * Also, I don't like enforcing the consumer to call save and load.
      */
     public function __destruct()
     {
         if ($this->hasChanges) {
-            $data = array();
+            $data = [];
             foreach ($this->packages as $installedPackage) {
                 $data[] = $this->dumper->dump($installedPackage);
             }

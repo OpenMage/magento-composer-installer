@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MagentoHackathon\Composer\Magento\Parser;
 
 use org\bovigo\vfs\vfsStream;
@@ -9,48 +11,39 @@ use PHPUnit\Framework\TestCase;
  * Class ModmanParserTest
  * @package MagentoHackathon\Composer\Magento\Parser
  */
-class ModmanParserTest extends TestCase
+final class ModmanParserTest extends TestCase
 {
-
-    /**
-     * @var string
-     */
-    protected $fixtureDir;
-
-    public function setUp(): void
+    protected function setUp(): void
     {
         $root = vfsStream::setup('root');
         vfsStream::copyFromFileSystem(realpath(__DIR__ . '/../../../../res/fixtures'), $root);
     }
 
-    public function testGetMappings()
+    public function testGetMappings(): void
     {
         $parser = new ModmanParser(vfsStream::url('root/ModmanValid'));
 
-        $expected = array(
-            array('line/with/tab', 'record/one'),
-            array('line/with/space', 'record/two'),
-            array('line/with/space/and/tab', 'record/three'),
-            array('line/with containing/space', 'record/with containing/space')
-        );
-        $this->assertSame($expected, $parser->getMappings());
+        $expected = [
+            ['line/with/tab', 'record/one'],
+            ['line/with/space', 'record/two'],
+            ['line/with/space/and/tab', 'record/three'],
+            ['line/with containing/space', 'record/with containing/space'],
+        ];
+        self::assertSame($expected, $parser->getMappings());
     }
 
-    /**
-     * @covers MagentoHackathon\Composer\Magento\Parser\ModmanParser::getMappings
-     */
-    public function testGetMappingsNew()
+    public function testGetMappingsNew(): void
     {
         $parser = new ModmanParser(vfsStream::url('root/modman.new_format'));
 
-        $expected = array(
-            array('line/one', 'line/one'),
-            array('line/two', 'line/two'),
-        );
-        $this->assertSame($expected, $parser->getMappings());
+        $expected = [
+            ['line/one', 'line/one'],
+            ['line/two', 'line/two'],
+        ];
+        self::assertSame($expected, $parser->getMappings());
     }
 
-    public function testExceptionIsThrownIfLineMoreThan2Parts()
+    public function testExceptionIsThrownIfLineMoreThan2Parts(): void
     {
         $parser = new ModmanParser(vfsStream::url('root/ModmanInvalid'));
         $this->expectException(\ErrorException::class);
@@ -58,7 +51,7 @@ class ModmanParserTest extends TestCase
         $parser->getMappings();
     }
 
-    public function testExceptionIsThrowIfFileNotReadable()
+    public function testExceptionIsThrowIfFileNotReadable(): void
     {
         $parser = new ModmanParser(vfsStream::url('root/ModmanValid'));
         chmod(vfsStream::url('root/ModmanValid'), 0000);

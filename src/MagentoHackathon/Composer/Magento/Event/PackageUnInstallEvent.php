@@ -1,9 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MagentoHackathon\Composer\Magento\Event;
 
 use Composer\EventDispatcher\Event;
-use Composer\Package\PackageInterface;
 use MagentoHackathon\Composer\Magento\InstalledPackage;
 
 /**
@@ -13,33 +14,17 @@ use MagentoHackathon\Composer\Magento\InstalledPackage;
  */
 class PackageUnInstallEvent extends Event
 {
-    /**
-     * @var InstalledPackage
-     */
-    protected $package;
-
-    /**
-     * @param string           $name
-     * @param InstalledPackage $package
-     */
-    public function __construct($name, InstalledPackage $package)
+    public function __construct(string $name, protected InstalledPackage $package)
     {
         parent::__construct($name);
-        $this->package = $package;
     }
 
-    /**
-     * @return InstalledPackage
-     */
-    public function getPackage()
+    public function getPackage(): InstalledPackage
     {
         return $this->package;
     }
 
-    /**
-     * @return array
-     */
-    public function getInstalledFiles()
+    public function getInstalledFiles(): array
     {
         return $this->package->getInstalledFiles();
     }

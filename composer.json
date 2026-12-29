@@ -18,8 +18,9 @@
     ],
     "config": {
         "platform": {
-            "php": "7.3"
-        }
+            "php": "8.2"
+        },
+        "sort-packages": true
     },
     "authors": [
         {
@@ -47,29 +48,27 @@
             "email": "vinai@netzarbeiter.com"
         }
     ],
-    "funding": [
-        {
-            "type": "patreon",
-            "url": "https://www.patreon.com/Flyingmana"
-        },
-        {
-            "type": "github",
-            "url": "https://github.com/sponsors/Flyingmana"
-        }
-    ],
     "require": {
-        "php": ">=5.5",
-        "flyingmana/composer-config-reader": "*",
-        "composer-plugin-api": "^2.0"
+        "php": ">=8.2",
+        "ext-simplexml": "*",
+        "composer-plugin-api": "^2.0",
+        "openmage/composer-config-reader": "^4.0"
     },
     "require-dev": {
-        "phpunit/phpunit": "^9.6",
-        "squizlabs/php_codesniffer": "~2.1",
-        "composer/composer": "2.*",
-        "symfony/process": "~2.5",
-        "mikey179/vfsstream": "~1.4",
         "ext-json": "*",
-        "cotya/composer-test-framework": "~2.0"
+        "composer/composer": "^2.11",
+        "friendsofphp/php-cs-fixer": "^3.67",
+        "mikey179/vfsstream": "^1.6",
+        "phpmd/phpmd": "^2.15",
+        "phpstan/phpstan": "^2.1",
+        "phpstan/phpstan-phpunit": "^2.0",
+        "phpstan/phpstan-strict-rules": "^2.0",
+        "phpstan/phpstan-symfony": "^2.0",
+        "phpunit/phpunit": "^11.5",
+        "rector/rector": "^2.1.2",
+        "squizlabs/php_codesniffer": "^4.0",
+        "sreichel/composer-test-framework": "^4.0",
+        "symfony/process": "^7.4"
     },
     "suggest": {
         "theseer/autoload": "~1.14",
@@ -96,5 +95,44 @@
     },
     "extra": {
         "class": "MagentoHackathon\\Composer\\Magento\\Plugin"
-    }
+    },
+    "replace": {
+        "magento-hackathon/magento-composer-installer": "*"
+    },
+    "scripts": {
+        "php-cs-fixer:test": "vendor/bin/php-cs-fixer fix --dry-run --diff",
+        "php-cs-fixer:fix": "vendor/bin/php-cs-fixer fix",
+        "phpmd:test": "vendor/bin/phpmd src text .phpmd.dist.xml --color --cache --cache-file .cache/.phpmd.cache.php --baseline-file .phpmd.dist.baseline.xml --report-file build/phpmd/report.html",
+        "phpmd:baseline": "vendor/bin/phpmd src html .phpmd.dist.xml --color --cache --cache-file .cache/.phpmd.cache.php --baseline-file .phpmd.dist.baseline.xml --report-file build/phpmd/report.html --update-baseline --generate-baseline",
+        "phpstan:test": "XDEBUG_MODE=off php vendor/bin/phpstan analyze",
+        "phpstan:baseline": "XDEBUG_MODE=off php vendor/bin/phpstan analyze -b .phpstan.dist.baseline.php",
+        "phpunit:test": "XDEBUG_MODE=off php vendor/bin/phpunit --configuration .phpunit.dist.xml --no-coverage",
+        "phpunit:coverage": "XDEBUG_MODE=coverage php vendor/bin/phpunit --configuration .phpunit.dist.xml --testdox",
+        "phpunit:coverage-local": "XDEBUG_MODE=coverage php vendor/bin/phpunit --configuration .phpunit.dist.xml --coverage-html build/coverage-composer-plugin --testdox",
+        "rector:test": "vendor/bin/rector process --config .rector.php --dry-run",
+        "rector:fix": "vendor/bin/rector process --config .rector.php"
+    },
+    "scripts-descriptions": {
+        "php-cs-fixer:test": "Run php-cs-fixer",
+        "php-cs-fixer:fix": "Run php-cs-fixer and fix issues",
+        "phpmd:test": "Run phpmd",
+        "phpmd:baseline": "Run phpmd and update baseline",
+        "phpstan:test": "Run phpstan",
+        "phpstan:baseline": "Run phpstan and update baseline",
+        "phpunit:test": "Run PHPUnit",
+        "phpunit:coverage": "Run PHPUnit with code coverage (requires XDEBUG enabled)",
+        "phpunit:coverage-local": "Run PHPUnit with local HTML code coverage (requires XDEBUG enabled)",
+        "rector:test": "Run rector",
+        "rector:fix": "Run rector and fix issues"
+    },
+    "funding": [
+        {
+            "type": "opencollective",
+            "url": "https://opencollective.com/openmage"
+        },
+        {
+            "type": "github",
+            "url": "https://github.com/sreichel"
+        }
+    ]
 }

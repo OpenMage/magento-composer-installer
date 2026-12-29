@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MagentoHackathon\Composer\Magento\Util;
 
 use Composer\Util\Filesystem as ComposerFs;
@@ -9,7 +11,4 @@ use Composer\Util\Filesystem as ComposerFs;
  * @package MagentoHackathon\Composer\Magento\Util\Filesystem
  * @author  Aydin Hassan <aydin@hotmail.co.uk>
  */
-class FileSystem extends ComposerFs
-{
-
-}
+class FileSystem extends ComposerFs {}

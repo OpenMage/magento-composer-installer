@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MagentoHackathon\Composer\Magento\FullStack;
 
 use PHPUnit\Framework\TestCase;
+use SplFileInfo;
 use Symfony\Component\Filesystem\Filesystem;
 
 /**
@@ -20,15 +23,12 @@ abstract class FullStackTestCase extends TestCase
         $fs->mkdir($tempPath);
     }
 
-    /**
-     * @return \SplFileInfo
-     */
-    protected static function getTempComposerProjectPath()
+    protected static function getTempComposerProjectPath(): SplFileInfo
     {
         $baseDir = DIRECTORY_SEPARATOR === '\\' ? 'C:' : sys_get_temp_dir();
 
-        return new \SplFileInfo(
-            sprintf('%s/ComposerTests/%s', $baseDir, str_replace('\\', '_', get_called_class()))
+        return new SplFileInfo(
+            sprintf('%s/ComposerTests/%s', $baseDir, str_replace('\\', '_', static::class)),
         );
     }
 }

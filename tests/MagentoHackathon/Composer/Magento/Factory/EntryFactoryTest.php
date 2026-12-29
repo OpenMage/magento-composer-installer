@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MagentoHackathon\Composer\Magento\Factory;
 
 use Composer\Package\Package;
@@ -13,51 +15,48 @@ use PHPUnit\Framework\TestCase;
  * @package MagentoHackathon\Composer\Magento\Factory
  * @author  Aydin Hassan <aydin@hotmail.co.uk>
  */
-class EntryFactoryTest extends TestCase
+final class EntryFactoryTest extends TestCase
 {
-
-    protected $root;
-
-    public function setUp(): void
+    protected function setUp(): void
     {
-        $this->root = vfsStream::setup('root', null, array('vendor' => array(), 'htdocs' => array()));
+        vfsStream::setup('root', null, ['vendor' => [], 'htdocs' => []]);
     }
 
-    public function testFactoryCreatesEntry()
+    public function testFactoryCreatesEntry(): void
     {
         $packageSourceDir = sprintf('%s/some/package', vfsStream::url('root/vendor'));
-        $package = new Package("some/package", "1.0.0", "some/package");
+        $package = new Package('some/package', '1.0.0', 'some/package');
 
         $deployStrategyFactory = $this
-            ->getMockBuilder('MagentoHackathon\Composer\Magento\Factory\DeploystrategyFactory')
+            ->getMockBuilder(\MagentoHackathon\Composer\Magento\Factory\DeploystrategyFactory::class)
             ->disableOriginalConstructor()
-            ->onlyMethods(array('make'))
+            ->onlyMethods(['make'])
             ->getMock();
 
         $deployStrategy = new None('src', 'dest');
 
         $deployStrategyFactory
-            ->expects($this->once())
+            ->expects(self::once())
             ->method('make')
             ->with($package, $packageSourceDir)
-            ->will($this->returnValue($deployStrategy));
+            ->willReturn($deployStrategy);
 
-        $parser = $this->createMock('MagentoHackathon\Composer\Magento\Parser\Parser');
-        $parser->expects($this->once())
+        $parser = $this->createMock(\MagentoHackathon\Composer\Magento\Parser\Parser::class);
+        $parser->expects(self::once())
             ->method('getMappings')
-            ->will($this->returnValue(array()));
+            ->willReturn([]);
 
-        $parserFactory = $this->createMock('MagentoHackathon\Composer\Magento\Factory\ParserFactoryInterface');
+        $parserFactory = $this->createMock(\MagentoHackathon\Composer\Magento\Factory\ParserFactoryInterface::class);
         $parserFactory
-            ->expects($this->once())
+            ->expects(self::once())
             ->method('make')
             ->with($package, $packageSourceDir)
-            ->will($this->returnValue($parser));
+            ->willReturn($parser);
 
-        $config = new ProjectConfig(array(), array());
+        $config = new ProjectConfig([], []);
         $factory = new EntryFactory($config, $deployStrategyFactory, $parserFactory);
 
         $instance = $factory->make($package, $packageSourceDir);
-        $this->assertInstanceOf('\MagentoHackathon\Composer\Magento\Deploy\Manager\Entry', $instance);
+        self::assertInstanceOf(\MagentoHackathon\Composer\Magento\Deploy\Manager\Entry::class, $instance);
     }
 }

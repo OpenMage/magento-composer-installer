@@ -1,36 +1,27 @@
 <?php
-/**
- * Composer Magento Installer
- */
+
+declare(strict_types=1);
 
 namespace MagentoHackathon\Composer\Magento\Deploystrategy;
 
 /**
  * None deploy strategy
+ * @see NoneTest
  */
 class None extends DeploystrategyAbstract
 {
     /**
      * Deploy nothing
-     *
-     * @param string $source
-     * @param string $dest
-     * @return bool
      */
-    public function createDelegate($source, $dest)
+    protected function createDelegate(string $source, string $dest): bool
     {
         return true;
     }
 
     /**
      * Deploy nothing
-     *
-     * @param string $source
-     * @param string $dest
-     *
-     * @return bool
      */
-    public function create($source, $dest)
+    public function create(string $source, string $dest): bool
     {
         return true;
     }

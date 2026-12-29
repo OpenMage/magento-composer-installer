@@ -3,6 +3,7 @@
 namespace MagentoHackathon\Composer\Magento\Factory;
 
 use Composer\Package\PackageInterface;
+use ErrorException;
 use MagentoHackathon\Composer\Magento\Parser\MapParser;
 use MagentoHackathon\Composer\Magento\Parser\ModmanParser;
 use MagentoHackathon\Composer\Magento\Parser\PackageXmlParser;
@@ -13,29 +14,18 @@ use MagentoHackathon\Composer\Magento\ProjectConfig;
  * Class ParserFactory
  * @package MagentoHackathon\Composer\Magento\Factory
  * @author  Aydin Hassan <aydin@hotmail.co.uk>
+ * @see ParserFactoryTest
  */
 class ParserFactory implements ParserFactoryInterface
 {
+    public function __construct(
+        protected ProjectConfig $config,
+    ) {}
 
     /**
-     * @var ProjectConfig
+     * @throws ErrorException
      */
-    protected $config;
-
-    /**
-     */
-    public function __construct(ProjectConfig $config)
-    {
-        $this->config = $config;
-    }
-
-    /**
-     * @param PackageInterface $package
-     * @param string $sourceDir
-     * @return Parser
-     * @throws \ErrorException
-     */
-    public function make(PackageInterface $package, $sourceDir)
+    public function make(PackageInterface $package, string $sourceDir): MapParser|PackageXmlParser|ModmanParser
     {
         $moduleSpecificMap = $this->config->getMagentoMapOverwrite();
         if (isset($moduleSpecificMap[$package->getName()])) {
@@ -43,6 +33,7 @@ class ParserFactory implements ParserFactoryInterface
             return new MapParser($map);
         }
 
+        /** @var array{map: array, package-xml: string} $extra */
         $extra = $package->getExtra();
         if (isset($extra['map'])) {
             return new MapParser($extra['map']);
@@ -62,13 +53,13 @@ class ParserFactory implements ParserFactoryInterface
             return new PackageXmlParser($connectPackageXmlFile);
         }
 
-        throw new \ErrorException(
+        throw new ErrorException(
             sprintf(
-                'Unable to find deploy strategy for module: "%s" no known mapping'.PHP_EOL
-                .'sourceDir: "%s"',
+                'Unable to find deploy strategy for module: "%s" no known mapping' . PHP_EOL
+                . 'sourceDir: "%s"',
                 $package->getName(),
-                $sourceDir
-            )
+                $sourceDir,
+            ),
         );
     }
 }

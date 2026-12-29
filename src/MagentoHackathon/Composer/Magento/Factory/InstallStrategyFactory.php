@@ -12,33 +12,12 @@ use MagentoHackathon\Composer\Magento\ProjectConfig;
  */
 class InstallStrategyFactory
 {
+    public function __construct(
+        protected ProjectConfig $config,
+        protected ParserFactoryInterface $parserFactory,
+    ) {}
 
-    /**
-     * @var ProjectConfig
-     */
-    protected $config;
-
-    /**
-     * @var ParserFactoryInterface
-     */
-    protected $parserFactory;
-
-    /**
-     * @param ProjectConfig $config
-     * @param ParserFactoryInterface $parserFactory
-     */
-    public function __construct(ProjectConfig $config, ParserFactoryInterface $parserFactory)
-    {
-        $this->config = $config;
-        $this->parserFactory = $parserFactory;
-    }
-
-    /**
-     * @param PackageInterface $package
-     * @param string $packageSourcePath
-     * @return DeploystrategyAbstract
-     */
-    public function make(PackageInterface $package, $packageSourcePath)
+    public function make(PackageInterface $package, string $packageSourcePath): DeploystrategyAbstract
     {
         $strategyName = $this->config->getModuleSpecificDeployStrategy($package->getName());
 
@@ -48,6 +27,7 @@ class InstallStrategyFactory
             $className  = $ns . 'Symlink';
         }
 
+        /** @var DeploystrategyAbstract $strategy */
         $strategy = new $className($packageSourcePath, realpath($this->config->getMagentoRootDir()));
         $strategy->setIgnoredMappings($this->config->getModuleSpecificDeployIgnores($package->getName()));
         $strategy->setIsForced($this->config->getMagentoForceByPackageName($package->getName()));

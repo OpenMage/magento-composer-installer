@@ -3,46 +3,37 @@
 namespace MagentoHackathon\Composer\Magento\Factory;
 
 use Composer\Package\PackageInterface;
+use MagentoHackathon\Composer\Magento\Deploystrategy\AbsoluteSymlink;
+use MagentoHackathon\Composer\Magento\Deploystrategy\Copy;
+use MagentoHackathon\Composer\Magento\Deploystrategy\Link;
+use MagentoHackathon\Composer\Magento\Deploystrategy\None;
+use MagentoHackathon\Composer\Magento\Deploystrategy\Symlink;
 use MagentoHackathon\Composer\Magento\ProjectConfig;
 use MagentoHackathon\Composer\Magento\Deploystrategy\DeploystrategyAbstract;
 
 /**
  * Class DeploystrategyFactory
  * @package MagentoHackathon\Composer\Magento\Deploystrategy
+ * @see DeploystrategyFactoryTest
  */
 class DeploystrategyFactory
 {
-
     /**
-     * @var ProjectConfig
+     * @var array<string, string>
      */
-    protected $config;
+    protected static array $strategies = [
+        'copy'            => Copy::class,
+        'symlink'         => Symlink::class,
+        'absoluteSymlink' => AbsoluteSymlink::class,
+        'link'            => Link::class,
+        'none'            => None::class,
+    ];
 
-    /**
-     * @var array
-     */
-    protected static $strategies = array(
-        'copy'            => '\MagentoHackathon\Composer\Magento\Deploystrategy\Copy',
-        'symlink'         => '\MagentoHackathon\Composer\Magento\Deploystrategy\Symlink',
-        'absoluteSymlink' => '\MagentoHackathon\Composer\Magento\Deploystrategy\AbsoluteSymlink',
-        'link'            => '\MagentoHackathon\Composer\Magento\Deploystrategy\Link',
-        'none'            => '\MagentoHackathon\Composer\Magento\Deploystrategy\None',
-    );
+    public function __construct(
+        protected ProjectConfig $config,
+    ) {}
 
-    /**
-     * @param ProjectConfig $config
-     */
-    public function __construct(ProjectConfig $config)
-    {
-        $this->config = $config;
-    }
-
-    /**
-     * @param PackageInterface $package
-     * @param string $packageSourcePath
-     * @return DeploystrategyAbstract
-     */
-    public function make(PackageInterface $package, $packageSourcePath)
+    public function make(PackageInterface $package, string $packageSourcePath): DeploystrategyAbstract
     {
         $strategyName = $this->config->getDeployStrategy();
         if ($this->config->hasDeployStrategyOverwrite()) {
@@ -59,6 +50,7 @@ class DeploystrategyFactory
             $className = static::$strategies[$strategyName];
         }
 
+        /** @var DeploystrategyAbstract $strategy */
         $strategy = new $className($packageSourcePath, realpath($this->config->getMagentoRootDir()));
         $strategy->setIgnoredMappings($this->config->getModuleSpecificDeployIgnores($package->getName()));
         $strategy->setIsForced($this->config->getMagentoForceByPackageName($package->getName()));

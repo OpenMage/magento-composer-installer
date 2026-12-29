@@ -1,51 +1,33 @@
 <?php
-/**
- *
- *
- *
- *
- */
+
+declare(strict_types=1);
 
 namespace MagentoHackathon\Composer\Magento\Deploy\Manager;
 
+use MagentoHackathon\Composer\Magento\Deploystrategy\DeploystrategyAbstract;
+
 class Entry
 {
+    protected ?string $packageName = null;
 
-    protected $packageName;
+    protected DeploystrategyAbstract $deployStrategy;
 
-    /**
-     * @var \MagentoHackathon\Composer\Magento\Deploystrategy\DeploystrategyAbstract
-     */
-    protected $deployStrategy;
-
-    /**
-     * @param mixed $packageName
-     */
-    public function setPackageName($packageName)
+    public function setPackageName(string $packageName): void
     {
         $this->packageName = $packageName;
     }
 
-    /**
-     * @return mixed
-     */
-    public function getPackageName()
+    public function getPackageName(): ?string
     {
         return $this->packageName;
     }
 
-    /**
-     * @param \MagentoHackathon\Composer\Magento\Deploystrategy\DeploystrategyAbstract $deployStrategy
-     */
-    public function setDeployStrategy($deployStrategy)
+    public function setDeployStrategy(DeploystrategyAbstract $deployStrategy): void
     {
         $this->deployStrategy = $deployStrategy;
     }
 
-    /**
-     * @return \MagentoHackathon\Composer\Magento\Deploystrategy\DeploystrategyAbstract
-     */
-    public function getDeployStrategy()
+    public function getDeployStrategy(): DeploystrategyAbstract
     {
         return $this->deployStrategy;
     }

@@ -1,30 +1,30 @@
 <?php
-/**
- * Composer Magento Installer
- */
 
 namespace MagentoHackathon\Composer\Magento\Deploystrategy;
 
+use ErrorException;
+
+use function file_exists;
+use function realpath;
+
 /**
  * Symlink deploy strategy
+ * @see SymlinkTest
  */
 class Symlink extends DeploystrategyAbstract
 {
     /**
      * Creates a symlink with lots of error-checking
      *
-     * @param string $source
-     * @param string $dest
-     * @return bool
-     * @throws \ErrorException
+     * @throws ErrorException
      */
-    public function createDelegate($source, $dest)
+    protected function createDelegate(string $source, string $dest): bool
     {
         $sourcePath = $this->getSourceDir() . '/' . $this->removeTrailingSlash($source);
         $destPath = $this->getDestDir() . '/' . $this->removeTrailingSlash($dest);
 
         if (!is_file($sourcePath) && !is_dir($sourcePath)) {
-            throw new \ErrorException("Could not find path '$sourcePath'");
+            throw new ErrorException("Could not find path '$sourcePath'");
         }
 
         /*
@@ -44,13 +44,13 @@ class Symlink extends DeploystrategyAbstract
         OK file app/etc/   --> link app/etc/file to file
         OK file app/etc/a  --> link app/etc/a to file
         OK file app/etc/a  --> if app/etc/a is a file throw exception unless force is set, in that case rm and see above
-        OK file app/etc/a/ --> link app/etc/a/file to file regardless if app/etc/a existst or not
+        OK file app/etc/a/ --> link app/etc/a/file to file regardless if app/etc/a exists or not
 
         */
 
         // Symlink already exists
         if (is_link($destPath)) {
-            if (realpath(readlink($destPath)) == realpath($sourcePath)) {
+            if (realpath((string) readlink($destPath)) == realpath($sourcePath)) {
                 // .. and is equal to current source-link
                 return true;
             }
@@ -74,7 +74,7 @@ class Symlink extends DeploystrategyAbstract
                 if ($this->isForced()) {
                     $this->filesystem->remove($destPath);
                 } else {
-                    throw new \ErrorException("Target $dest already exists (set extra.magento-force to override)");
+                    throw new ErrorException("Target $dest already exists (set extra.magento-force to override)");
                 }
             } else {
                 $destPath .= '/' . basename($source);
@@ -90,8 +90,8 @@ class Symlink extends DeploystrategyAbstract
             if ($this->isForced()) {
                 unlink($destPath);
             } else {
-                throw new \ErrorException(
-                    "Target $dest already exists and is not a symlink (set extra.magento-force to override)"
+                throw new ErrorException(
+                    "Target $dest already exists and is not a symlink (set extra.magento-force to override)",
                 );
             }
         }
@@ -101,48 +101,45 @@ class Symlink extends DeploystrategyAbstract
         // Create symlink
         $destPath = str_replace('\\', '/', $destPath);
         if (false === $this->symlink($relSourcePath, $destPath, $sourcePath)) {
-            $msg = "An error occured while creating symlink\n" . $relSourcePath . " -> " . $destPath;
+            $msg = "An error occurred while creating symlink\n" . $relSourcePath . ' -> ' . $destPath;
             if ('\\' === DIRECTORY_SEPARATOR) {
                 $msg .= "\nDo you have admin privileges?";
             }
-            throw new \ErrorException($msg);
+            throw new ErrorException($msg);
         }
 
-        // Check we where able to create the symlink
-//        if (false === $destPath = @readlink($destPath)) {
-//            throw new \ErrorException("Symlink $destPath points to target $destPath");
-//        }
+        // Check we were able to create the symlink
+        //        if (false === $destPath = @readlink($destPath)) {
+        //            throw new \ErrorException("Symlink $destPath points to target $destPath");
+        //        }
         $this->addDeployedFile($destPath);
 
         return true;
     }
 
-    /**
-     * @param $relSourcePath
-     * @param $destPath
-     * @param $absSourcePath
-     *
-     * @return bool
-     */
-    protected function symlink($relSourcePath, $destPath, $absSourcePath)
+    protected function symlink(string $relSourcePath, string $destPath, string $absSourcePath): string|bool
     {
         $sourcePath = $relSourcePath;
         // use console native windows tool to create relative windows symlinks
-        if (strtoupper(substr(PHP_OS, 0, 3)) == 'WIN') {
+        if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
             $sourcePath = str_replace('/', '\\', $sourcePath);
             $symlinkDir = dirname($destPath);
             $currentDir = getcwd();
+
+            if ($currentDir === false) {
+                return false;
+            }
+
             chdir($symlinkDir);
 
             $flag = is_dir($symlinkDir . '\\' . $sourcePath) ? '/D ' : '';
             $pathInfo = pathinfo($destPath);
-            $res = exec('mklink ' . $flag . $pathInfo['basename'] .' '. $sourcePath);
+            $res = exec('mklink ' . $flag . $pathInfo['basename'] . ' ' . $sourcePath);
 
             chdir($currentDir);
             return $res;
-        } else {
-            return symlink($sourcePath, $destPath);
         }
+        return symlink($sourcePath, $destPath);
     }
 
     /**
@@ -151,23 +148,23 @@ class Symlink extends DeploystrategyAbstract
      * This is utility method for symlink creation.
      * Orig Source: http://stackoverflow.com/a/2638272/485589
      */
-    public function getRelativePath($from, $to)
+    public function getRelativePath(string $from, string $to): string
     {
         $from = str_replace('\\', '/', $from);
         $to = str_replace('\\', '/', $to);
 
-        $from = str_replace(array('/./', '//'), '/', $from);
-        $to = str_replace(array('/./', '//'), '/', $to);
+        $from = str_replace(['/./', '//'], '/', $from);
+        $to = str_replace(['/./', '//'], '/', $to);
 
         // calculate relative link from realpath $from, to handle cases where $from folder is already inside another symlink
-        // e.g. when symlinking files from one module to another
-        if (\file_exists($from)) {
-            $from = \realpath($from);
-        } elseif(\file_exists(dirname($from))) {
-            $from = \realpath(dirname($from)) . '/' . \basename($from);
+        // e.g. when symlink files from one module to another
+        if (file_exists($from)) {
+            $from = realpath($from);
+        } elseif (file_exists(dirname($from))) {
+            $from = realpath(dirname($from)) . '/' . \basename($from);
         }
-        
-        $from = explode('/', $from);
+
+        $from = explode('/', (string) $from);
         $to = explode('/', $to);
 
         $relPath = $to;

@@ -1,150 +1,141 @@
 <?php
-/**
- *
- *
- *
- *
- */
 
 namespace MagentoHackathon\Composer;
 
+use Composer\IO\IOInterface;
+use Composer\Util\Filesystem;
+use Eloquent\Composer\Configuration\ConfigurationReader;
+use Exception;
+use InvalidArgumentException;
 use MagentoHackathon\Composer\Magento\ProjectConfig;
+use SplFileInfo;
 
+/**
+ * @see \MagentoHackathon\Composer\HelperTest
+ */
 class Helper
 {
-    /**
-     * @var \SplFileInfo
-     */
-    protected $projectRoot;
+    protected SplFileInfo $projectRoot;
 
-    /**
-     * @var ProjectConfig
-     */
-    protected $magentoProjectConfig;
+    protected ProjectConfig $magentoProjectConfig;
 
-    /**
-     * @param \SplFileInfo $projectRoot
-     */
-    public function __construct(\SplFileInfo $projectRoot)
+    public function __construct(SplFileInfo $projectRoot)
     {
-        if (!file_exists($projectRoot->getPathname().'/composer.json')) {
-            throw new \InvalidArgumentException('no composer.json found in project root');
+        if (!file_exists($projectRoot->getPathname() . '/composer.json')) {
+            throw new InvalidArgumentException('no composer.json found in project root');
         }
         $this->projectRoot = $projectRoot;
-        
-        $reader = new \Eloquent\Composer\Configuration\ConfigurationReader;
-        $composerJsonObject = $reader->read($this->projectRoot.'/composer.json');
+
+        $reader = new ConfigurationReader();
+        $composerJsonObject = $reader->read($this->projectRoot . '/composer.json');
         $this->magentoProjectConfig = new ProjectConfig(
-            (array)$composerJsonObject->extra(),
-            (array)$composerJsonObject
+            (array) $composerJsonObject->extra(),
+            (array) $composerJsonObject,
         );
     }
-    
-    public function getVendorDirectory()
+
+    public function getVendorDirectory(): SplFileInfo
     {
         /*
         $reader = new \Eloquent\Composer\Configuration\ConfigurationReader;
         $composerJsonObject = $reader->read($this->projectRoot.'/composer.json');
         return $composerJsonObject->vendorName();
         */
-        return new \SplFileInfo($this->projectRoot.'/vendor');
-    }
-    
-    public function getInstalledPackages()
-    {
-        
-        $installedJsonObject = json_decode(file_get_contents(
-            $this->getVendorDirectory()->getPathname().'/composer/installed.json'
-        ), true);
-        return $installedJsonObject;
+        return new SplFileInfo($this->projectRoot . '/vendor');
     }
 
-    /**
-     * @return ProjectConfig
-     */
-    public function getMagentoProjectConfig()
+    public function getInstalledPackages(): ?array
+    {
+        /** @var null|array $installed */
+        $installed = json_decode((string) file_get_contents(
+            $this->getVendorDirectory()->getPathname() . '/composer/installed.json',
+        ), true);
+
+        return $installed['packages'] ?? $installed;
+    }
+
+    public function getMagentoProjectConfig(): ProjectConfig
     {
         return $this->magentoProjectConfig;
     }
-    
-    public function getPackageByName($name)
+
+    public function getPackageByName(string $name): ?array
     {
         $result = null;
-        foreach ($this->getInstalledPackages() as $package) {
-            if ($package['name'] == $name) {
-                $result = $package;
-                break;
+
+        $packages = $this->getInstalledPackages();
+        if (is_array($packages)) {
+            foreach ($packages as $package) {
+                if ($package['name'] == $name) {
+                    $result = $package;
+                    break;
+                }
             }
         }
+
         return $result;
     }
-    
+
+    /**
+     * @throws Exception
+     */
     public static function initMagentoRootDir(
         ProjectConfig $projectConfig,
-        \Composer\IO\IOInterface $io,
-        \Composer\Util\Filesystem $filesystem,
-        $vendorDir
-    ) {
+        IOInterface $io,
+        Filesystem $filesystem,
+        ?string $vendorDir = null
+    ): void {
         if (false === $projectConfig->hasMagentoRootDir()) {
-            $projectConfig->setMagentoRootDir(
-                $io->ask(
-                    sprintf('please define your magento root dir [%s]', ProjectConfig::DEFAULT_MAGENTO_ROOT_DIR),
-                    ProjectConfig::DEFAULT_MAGENTO_ROOT_DIR
-                )
+            /** @var string $root */
+            $root = $io->ask(
+                sprintf('please define your OpenMage root dir [%s]', ProjectConfig::DEFAULT_MAGENTO_ROOT_DIR),
+                ProjectConfig::DEFAULT_MAGENTO_ROOT_DIR,
             );
+            $projectConfig->setMagentoRootDir($root);
         }
 
         $magentoRootDirPath = $projectConfig->getMagentoRootDir();
-        $magentoRootDir = new \SplFileInfo($magentoRootDirPath);
+        $magentoRootDir = new SplFileInfo($magentoRootDirPath);
 
         if (!is_dir($magentoRootDirPath)
             && $io->askConfirmation(
-                'magento root dir "' . $magentoRootDirPath . '" missing! create now? [Y,n] '
+                'OpenMage root dir "' . $magentoRootDirPath . '" missing! create now? [Y,n] ',
             )
         ) {
             $filesystem->ensureDirectoryExists($magentoRootDir);
-            $io->write('magento root dir "' . $magentoRootDirPath . '" created');
-        }
-
-        if (!is_dir($magentoRootDirPath)) {
-            $dir = self::joinFilePath($vendorDir, $magentoRootDirPath);
+            $io->write('OpenMage root dir "' . $magentoRootDirPath . '" created');
         }
     }
 
     /**
      * join 2 paths
      *
-     * @param        $path1
-     * @param        $path2
-     * @param        $delimiter
-     * @param bool   $prependDelimiter
-     * @param string $additionalPrefix
-     *
-     * @internal param $url1
-     * @internal param $url2
-     *
-     * @return string
+     * @param non-empty-string $path1
+     * @param non-empty-string $path2
      */
-    public static function joinPath($path1, $path2, $delimiter, $prependDelimiter = false, $additionalPrefix = '')
-    {
+    public static function joinPath(
+        string $path1,
+        string $path2,
+        string $delimiter,
+        bool $prependDelimiter = false,
+        string $additionalPrefix = ''
+    ): string {
         $prefix = $additionalPrefix . $prependDelimiter ? $delimiter : '';
 
-        return $prefix . join(
+        return $prefix . implode(
             $delimiter,
-            array(
+            [
                 explode($path1, $delimiter),
-                explode($path2, $delimiter)
-            )
+                explode($path2, $delimiter),
+            ],
         );
     }
 
     /**
-     * @param $path1
-     * @param $path2
-     *
-     * @return string
+     * @param non-empty-string $path1
+     * @param non-empty-string $path2
      */
-    public static function joinFilePath($path1, $path2)
+    public static function joinFilePath(string $path1, string $path2): string
     {
         return self::joinPath($path1, $path2, DIRECTORY_SEPARATOR, true);
     }

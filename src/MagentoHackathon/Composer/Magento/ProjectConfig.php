@@ -1,4 +1,5 @@
 <?php
+
 /**
  *
  *
@@ -11,55 +12,48 @@ namespace MagentoHackathon\Composer\Magento;
 use Composer\Factory;
 use Composer\Json\JsonFile;
 use Composer\Json\JsonManipulator;
-use SebastianBergmann\Exporter\Exception;
+use Exception;
 
 class ProjectConfig
 {
     // Config Keys
-    const EXTRA_KEY = 'extra';
+    public const EXTRA_KEY = 'extra';
 
-    const SORT_PRIORITY_KEY = 'magento-deploy-sort-priority';
+    public const SORT_PRIORITY_KEY = 'magento-deploy-sort-priority';
 
-    const MAGENTO_ROOT_DIR_KEY = 'magento-root-dir';
+    public const MAGENTO_ROOT_DIR_KEY = 'magento-root-dir';
 
-    const MAGENTO_PROJECT_KEY = 'magento-project';
+    public const MAGENTO_PROJECT_KEY = 'magento-project';
 
-    const MAGENTO_DEPLOY_STRATEGY_KEY = 'magento-deploystrategy';
-    const MAGENTO_DEPLOY_STRATEGY_OVERWRITE_KEY = 'magento-deploystrategy-overwrite';
-    const MAGENTO_MAP_OVERWRITE_KEY = 'magento-map-overwrite';
-    const MAGENTO_DEPLOY_IGNORE_KEY = 'magento-deploy-ignore';
+    public const MAGENTO_DEPLOY_STRATEGY_KEY = 'magento-deploystrategy';
+    public const MAGENTO_DEPLOY_STRATEGY_OVERWRITE_KEY = 'magento-deploystrategy-overwrite';
+    public const MAGENTO_MAP_OVERWRITE_KEY = 'magento-map-overwrite';
+    public const MAGENTO_DEPLOY_IGNORE_KEY = 'magento-deploy-ignore';
 
-    const MAGENTO_FORCE_KEY = 'magento-force';
+    public const MAGENTO_FORCE_KEY = 'magento-force';
 
-    const AUTO_APPEND_GITIGNORE_KEY = 'auto-append-gitignore';
+    public const AUTO_APPEND_GITIGNORE_KEY = 'auto-append-gitignore';
 
-    const PATH_MAPPINGS_TRANSLATIONS_KEY = 'path-mapping-translations';
+    public const PATH_MAPPINGS_TRANSLATIONS_KEY = 'path-mapping-translations';
 
-    const INCLUDE_ROOT_PACKAGE_KEY = 'include-root-package';
+    public const INCLUDE_ROOT_PACKAGE_KEY = 'include-root-package';
 
     // Default Values
-    const DEFAULT_MAGENTO_ROOT_DIR = 'root';
+    public const DEFAULT_MAGENTO_ROOT_DIR = 'root';
 
-    const EXTRA_WITH_BOOTSTRAP_PATCH_KEY = 'with-bootstrap-patch';
+    public const EXTRA_WITH_BOOTSTRAP_PATCH_KEY = 'with-bootstrap-patch';
 
-    const EXTRA_WITH_SKIP_SUGGEST_KEY = 'skip-suggest-repositories';
+    public const EXTRA_WITH_SKIP_SUGGEST_KEY = 'skip-suggest-repositories';
 
-    const EXTRA_DEV_MODE_APPEND = '-dev';
+    public const EXTRA_DEV_MODE_APPEND = '-dev';
 
-    protected $libraryPath;
-    protected $libraryPackages;
-    protected $extra;
-    protected $composerConfig;
+    protected ?string $libraryPath = null;
+    protected array $libraryPackages;
+    protected array $extra;
+    protected array $composerConfig;
 
-    /**
-     * @var bool
-     */
-    protected $isDevMode;
+    protected bool $isDevMode;
 
-    /**
-     * @param array $extra
-     * @param array $composerConfig
-     */
     public function __construct(array $extra, array $composerConfig)
     {
         $this->extra = $extra;
@@ -67,21 +61,14 @@ class ProjectConfig
 
         $this->isDevMode = false;
 
-        if (!is_null($projectConfig = $this->fetchVarFromConfigArray($this->extra, self::MAGENTO_PROJECT_KEY))) {
+        $projectConfig = $this->fetchVarFromConfigArray($this->extra, self::MAGENTO_PROJECT_KEY);
+        if (is_array($projectConfig)) {
             $this->applyMagentoConfig($projectConfig);
         }
     }
 
-    /**
-     * @param array $array
-     * @param string|integer $key
-     * @param mixed $default
-     *
-     * @return mixed
-     */
-    protected function fetchVarFromConfigArray($array, $key, $default = null)
+    protected function fetchVarFromConfigArray(array $array, int|string $key, mixed $default = null): mixed
     {
-        $array = (array)$array;
         $result = $default;
 
         if ($this->isDevMode && isset($array[$key . self::EXTRA_DEV_MODE_APPEND])) {
@@ -93,147 +80,104 @@ class ProjectConfig
         return $result;
     }
 
-    /**
-     * @param      $key
-     * @param null $default
-     *
-     * @return null
-     */
-    protected function fetchVarFromExtraConfig($key, $default = null)
+    protected function fetchVarFromExtraConfig(string $key, mixed $default = null): mixed
     {
         return $this->fetchVarFromConfigArray($this->extra, $key, $default);
     }
 
-    /**
-     * @param $config
-     */
-    protected function applyMagentoConfig($config)
+    protected function applyMagentoConfig(array $config): void
     {
-        $this->libraryPath = $this->fetchVarFromConfigArray($config, 'libraryPath');
-        $this->libraryPackages = $this->fetchVarFromConfigArray($config, 'libraries');
+        /** @var string $libPath */
+        $libPath = $this->fetchVarFromConfigArray($config, 'libraryPath');
+        $this->libraryPath = $libPath;
+
+        /** @var array $libs */
+        $libs = $this->fetchVarFromConfigArray($config, 'libraries');
+        $this->libraryPackages = $libs;
     }
 
-    /**
-     * @return mixed
-     */
-    public function getLibraryPath()
+    public function getLibraryPath(): ?string
     {
         return $this->libraryPath;
     }
 
-    /**
-     * @param $packagename
-     *
-     * @return null
-     */
-    public function getLibraryConfigByPackagename($packagename)
+    public function getLibraryConfigByPackagename(string $packagename): ?array
     {
-        return $this->fetchVarFromConfigArray($this->libraryPackages, $packagename);
+        /** @var null|array $config */
+        $config = $this->fetchVarFromConfigArray($this->libraryPackages, $packagename);
+        return $config;
     }
 
-    /**
-     * @return string
-     */
-    public function getMagentoRootDir()
+    public function getMagentoRootDir(): string
     {
-        return rtrim(
-            trim(
-                $this->fetchVarFromExtraConfig(
-                    self::MAGENTO_ROOT_DIR_KEY,
-                    self::DEFAULT_MAGENTO_ROOT_DIR
-                )
-            ),
-            DIRECTORY_SEPARATOR
+        /** @var string $config */
+        $config = $this->fetchVarFromExtraConfig(
+            self::MAGENTO_ROOT_DIR_KEY,
+            self::DEFAULT_MAGENTO_ROOT_DIR,
         );
+        return rtrim(trim($config), DIRECTORY_SEPARATOR);
     }
 
     /**
-     * @param $rootDir
+     * @throws Exception
      */
-    public function setMagentoRootDir($rootDir)
+    public function setMagentoRootDir(string $rootDir): void
     {
         $this->updateExtraConfig(self::MAGENTO_ROOT_DIR_KEY, rtrim(trim($rootDir), DIRECTORY_SEPARATOR));
     }
 
-    /**
-     * @return bool
-     */
-    public function hasMagentoRootDir()
+    public function hasMagentoRootDir(): bool
     {
         return $this->hasExtraField(self::MAGENTO_ROOT_DIR_KEY);
     }
 
-    public function getMagentoVarDir()
+    public function getMagentoVarDir(): string
     {
-        return $this->getMagentoRootDir().'var'.DIRECTORY_SEPARATOR;
+        return $this->getMagentoRootDir() . 'var' . DIRECTORY_SEPARATOR;
     }
 
     /**
-     * @param $deployStrategy
+     * @throws Exception
      */
-    public function setDeployStrategy($deployStrategy)
+    public function setDeployStrategy(string $deployStrategy): void
     {
         $this->updateExtraConfig(self::MAGENTO_DEPLOY_STRATEGY_KEY, trim($deployStrategy));
     }
 
-    /**
-     * @return string
-     */
-    public function getDeployStrategy()
+    public function getDeployStrategy(): string
     {
-        return trim((string)$this->fetchVarFromExtraConfig(self::MAGENTO_DEPLOY_STRATEGY_KEY));
+        /** @var string $deployStrategy */
+        $deployStrategy = $this->fetchVarFromExtraConfig(self::MAGENTO_DEPLOY_STRATEGY_KEY);
+        return trim($deployStrategy);
     }
 
-    /**
-     * @return bool
-     */
-    public function hasDeployStrategy()
+    public function hasDeployStrategy(): bool
     {
         return $this->hasExtraField(self::MAGENTO_DEPLOY_STRATEGY_KEY);
     }
 
-    /**
-     * @return array
-     */
-    public function getDeployStrategyOverwrite()
+    public function getDeployStrategyOverwrite(): array
     {
-        return (array)$this->transformArrayKeysToLowerCase(
-            $this->fetchVarFromExtraConfig(self::MAGENTO_DEPLOY_STRATEGY_OVERWRITE_KEY, array())
-        );
+        /** @var array $array */
+        $array = $this->fetchVarFromExtraConfig(self::MAGENTO_DEPLOY_STRATEGY_OVERWRITE_KEY, []);
+        return $this->transformArrayKeysToLowerCase($array);
     }
 
-    /**
-     * @return bool
-     */
-    public function hasDeployStrategyOverwrite()
+    public function hasDeployStrategyOverwrite(): bool
     {
         return $this->hasExtraField(self::MAGENTO_DEPLOY_STRATEGY_OVERWRITE_KEY);
     }
 
-    /**
-     * @param $packagename
-     *
-     * @return integer
-     */
-    public function getModuleSpecificDeployStrategy($packagename)
+    public function getModuleSpecificDeployStrategy(string $packagename): string
     {
         $moduleSpecificDeployStrategies = $this->getDeployStrategyOverwrite();
-
-        $strategyName = $this->getDeployStrategy();
-        if (isset($moduleSpecificDeployStrategies[$packagename])) {
-            $strategyName = $moduleSpecificDeployStrategies[$packagename];
-        }
-        return $strategyName;
+        return $moduleSpecificDeployStrategies[$packagename] ?? $this->getDeployStrategy();
     }
 
-    /**
-     * @param $packagename
-     *
-     * @return integer
-     */
-    public function getModuleSpecificSortValue($packagename)
+    public function getModuleSpecificSortValue(string $packagename): int
     {
-        $sortPriorityArray = $this->fetchVarFromExtraConfig(self::SORT_PRIORITY_KEY, array());
+        /** @var array $sortPriorityArray */
+        $sortPriorityArray = $this->fetchVarFromExtraConfig(self::SORT_PRIORITY_KEY, []);
         if (isset($sortPriorityArray[$packagename])) {
             $sortValue = $sortPriorityArray[$packagename];
         } else {
@@ -246,24 +190,16 @@ class ProjectConfig
         return $sortValue;
     }
 
-    /**
-     * @return array
-     */
-    public function getMagentoDeployIgnore()
+    public function getMagentoDeployIgnore(): array
     {
-        return (array)$this->transformArrayKeysToLowerCase(
-            $this->fetchVarFromExtraConfig(self::MAGENTO_DEPLOY_IGNORE_KEY)
-        );
+        /** @var array $array */
+        $array = $this->fetchVarFromExtraConfig(self::MAGENTO_DEPLOY_IGNORE_KEY);
+        return $this->transformArrayKeysToLowerCase($array);
     }
 
-    /**
-     * @param $packagename
-     *
-     * @return array
-     */
-    public function getModuleSpecificDeployIgnores($packagename)
+    public function getModuleSpecificDeployIgnores(string $packagename): array
     {
-        $moduleSpecificDeployIgnores = array();
+        $moduleSpecificDeployIgnores = [];
         if ($this->hasMagentoDeployIgnore()) {
             $magentoDeployIgnore = $this->getMagentoDeployIgnore();
             if (isset($magentoDeployIgnore['*'])) {
@@ -272,109 +208,85 @@ class ProjectConfig
             if (isset($magentoDeployIgnore[$packagename])) {
                 $moduleSpecificDeployIgnores = array_merge(
                     $moduleSpecificDeployIgnores,
-                    $magentoDeployIgnore[$packagename]
+                    $magentoDeployIgnore[$packagename],
                 );
             }
         }
         return $moduleSpecificDeployIgnores;
     }
 
-    /**
-     * @return bool
-     */
-    public function hasMagentoDeployIgnore()
+    public function hasMagentoDeployIgnore(): bool
     {
         return $this->hasExtraField(self::MAGENTO_DEPLOY_IGNORE_KEY);
     }
 
-    /**
-     * @param $magentoForce
-     */
-    public function setMagentoForce($magentoForce)
+    public function setMagentoForce(string $magentoForce): void
     {
         $this->updateExtraConfig(self::MAGENTO_FORCE_KEY, trim($magentoForce));
     }
 
-    /**
-     * @return string
-     */
-    public function getMagentoForce()
+    public function getMagentoForce(): bool
     {
-        return (bool)$this->fetchVarFromExtraConfig(self::MAGENTO_FORCE_KEY);
+        return (bool) $this->fetchVarFromExtraConfig(self::MAGENTO_FORCE_KEY);
     }
 
-    /**
-     * @return bool
-     */
-    public function hasMagentoForce()
+    public function hasMagentoForce(): bool
     {
         return $this->hasExtraField(self::MAGENTO_FORCE_KEY);
     }
 
-    public function getMagentoForceByPackageName($packagename)
+    public function getMagentoForceByPackageName(string $packagename): bool
     {
         return $this->getMagentoForce();
     }
 
-    /**
-     * @return bool
-     */
-    public function hasAutoAppendGitignore()
+    public function hasAutoAppendGitignore(): bool
     {
         return $this->hasExtraField(self::AUTO_APPEND_GITIGNORE_KEY);
     }
 
-    /**
-     * @return array
-     */
-    public function getPathMappingTranslations()
+    public function getPathMappingTranslations(): array
     {
-        return (array)$this->fetchVarFromExtraConfig(self::PATH_MAPPINGS_TRANSLATIONS_KEY);
+        return (array) $this->fetchVarFromExtraConfig(self::PATH_MAPPINGS_TRANSLATIONS_KEY);
     }
 
-    /**
-     * @return bool
-     */
-    public function hasPathMappingTranslations()
+    public function hasPathMappingTranslations(): bool
     {
         return $this->hasExtraField(self::PATH_MAPPINGS_TRANSLATIONS_KEY);
     }
 
-    /**
-     * @return array
-     */
-    public function getMagentoDeployOverwrite()
+    public function getMagentoDeployOverwrite(): array
     {
-        return (array)$this->transformArrayKeysToLowerCase(
-            $this->fetchVarFromExtraConfig(self::MAGENTO_DEPLOY_STRATEGY_OVERWRITE_KEY)
-        );
+        /** @var array $array */
+        $array = $this->fetchVarFromExtraConfig(self::MAGENTO_DEPLOY_STRATEGY_OVERWRITE_KEY);
+        return $this->transformArrayKeysToLowerCase($array);
     }
 
-    public function getMagentoMapOverwrite()
+    public function getMagentoMapOverwrite(): array
     {
         return $this->transformArrayKeysToLowerCase(
-            (array)$this->fetchVarFromExtraConfig(self::MAGENTO_MAP_OVERWRITE_KEY)
+            (array) $this->fetchVarFromExtraConfig(self::MAGENTO_MAP_OVERWRITE_KEY),
         );
     }
-    protected function hasExtraField($key)
+
+    protected function hasExtraField(string $key): bool
     {
-        return (bool)!is_null($this->fetchVarFromExtraConfig($key));
+        return !is_null($this->fetchVarFromExtraConfig($key));
     }
 
     /**
-     * @param $key
-     * @param $value
+     * @throws Exception
      */
-    protected function updateExtraConfig($key, $value)
+    protected function updateExtraConfig(string $key, array|string $value): void
     {
         $this->extra[$key] = $value;
         $this->updateExtraJson();
     }
 
     /**
-     * @throws \Exception
+     * @throws Exception
      */
-    protected function updateExtraJson()
+    protected function updateExtraJson(): void
     {
         $composerFile = Factory::getComposerFile();
 
@@ -391,13 +303,14 @@ class ProjectConfig
         }
 
         $json = new JsonFile($composerFile);
+        /** @var array $composer */
         $composer = $json->read();
 
         $baseExtra = array_key_exists(self::EXTRA_KEY, $composer)
             ? $composer[self::EXTRA_KEY]
-            : array();
+            : [];
 
-        if (!$this->updateFileCleanly($json, $baseExtra, $this->extra, self::EXTRA_KEY)) {
+        if (!$this->updateFileCleanly($json, $this->extra, self::EXTRA_KEY)) {
             foreach ($this->extra as $key => $value) {
                 $baseExtra[$key] = $value;
             }
@@ -407,22 +320,13 @@ class ProjectConfig
         }
     }
 
-    /**
-     * @param JsonFile $json
-     * @param array    $base
-     * @param array    $new
-     * @param          $rootKey
-     *
-     * @return bool
-     */
-    private function updateFileCleanly(JsonFile $json, array $base, array $new, $rootKey)
+    private function updateFileCleanly(JsonFile $json, array $new, string $rootKey): bool
     {
         $contents = file_get_contents($json->getPath());
-
-        $manipulator = new JsonManipulator($contents);
+        $manipulator = new JsonManipulator((string) $contents);
 
         foreach ($new as $childKey => $childValue) {
-            if (!$manipulator->addProperty($rootKey . '.' . $childKey,  $childValue)) {
+            if (!$manipulator->addProperty($rootKey . '.' . $childKey, $childValue)) {
                 return false;
             }
         }
@@ -432,73 +336,56 @@ class ProjectConfig
         return true;
     }
 
-    /**
-     * @param array $array
-     *
-     * @return array
-     */
-    public function transformArrayKeysToLowerCase(array $array)
+    public function transformArrayKeysToLowerCase(array $array): array
     {
         return array_change_key_case($array, CASE_LOWER);
     }
 
-    public function getComposerRepositories()
+    public function getComposerRepositories(): array
     {
-        return $this->fetchVarFromConfigArray($this->composerConfig, 'repositories', array());
+        /** @var array $result */
+        $result = $this->fetchVarFromConfigArray($this->composerConfig, 'repositories', []);
+        return $result;
     }
 
     /**
      * Get Composer vendor directory
-     *
-     * @return string
      */
-    public function getVendorDir()
+    public function getVendorDir(): string
     {
-        return $this->fetchVarFromConfigArray(
-            isset($this->composerConfig['config']) ? $this->composerConfig['config'] : array(),
+        /** @var string $result */
+        $result = $this->fetchVarFromConfigArray(
+            $this->composerConfig['config'] ?? [],
             'vendor-dir',
-            getcwd() . '/vendor'
+            getcwd() . '/vendor',
         );
+        return $result;
     }
 
-    /**
-     * @return boolean
-     */
-    public function mustApplyBootstrapPatch()
+    public function mustApplyBootstrapPatch(): bool
     {
         return (bool) $this->fetchVarFromExtraConfig(self::EXTRA_WITH_BOOTSTRAP_PATCH_KEY, true);
     }
 
-    /**
-     * @return boolean
-     */
-    public function skipSuggestComposerRepositories()
+    public function skipSuggestComposerRepositories(): bool
     {
         return (bool) $this->fetchVarFromExtraConfig(self::EXTRA_WITH_SKIP_SUGGEST_KEY, false);
     }
 
-    /**
-     * @param $includeRootPackage
-     */
-    public function setIncludeRootPackage($includeRootPackage)
+    public function setIncludeRootPackage(string $includeRootPackage): void
     {
         $this->updateExtraConfig(self::INCLUDE_ROOT_PACKAGE_KEY, trim($includeRootPackage));
     }
 
-    /**
-     * @return bool
-     */
-    public function getIncludeRootPackage()
+    public function getIncludeRootPackage(): bool
     {
-        return (bool)$this->fetchVarFromExtraConfig(self::INCLUDE_ROOT_PACKAGE_KEY);
+        return (bool) $this->fetchVarFromExtraConfig(self::INCLUDE_ROOT_PACKAGE_KEY);
     }
 
     /**
      * Get dev mode
-     *
-     * @return bool
      */
-    public function isDevMode()
+    public function isDevMode(): bool
     {
         return $this->isDevMode;
     }
@@ -506,7 +393,7 @@ class ProjectConfig
     /**
      * Dev mode
      */
-    public function setDevMode()
+    public function setDevMode(): void
     {
         $this->isDevMode = true;
     }
@@ -514,7 +401,7 @@ class ProjectConfig
     /**
      * No dev mode
      */
-    public function setNoDevMode()
+    public function setNoDevMode(): void
     {
         $this->isDevMode = false;
     }
