@@ -82,8 +82,7 @@ class ProjectConfig
 
     protected function fetchVarFromExtraConfig(string $key, mixed $default = null): mixed
     {
-        $var = $this->fetchVarFromConfigArray($this->extra, $key, $default);
-        return $var;
+        return $this->fetchVarFromConfigArray($this->extra, $key, $default);
     }
 
     protected function applyMagentoConfig(array $config): void

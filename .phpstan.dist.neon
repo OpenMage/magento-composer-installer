@@ -1,4 +1,5 @@
 includes:
+    - .phpstan.dist.baseline.php
     - phar://phpstan.phar/conf/bleedingEdge.neon
 parameters:
     phpVersion:
